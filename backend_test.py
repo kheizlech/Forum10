@@ -334,6 +334,263 @@ def test_user_profile_inventory():
             status_code = response.status_code if response else "No response"
             print_result("Remove Inventory Item", False, f"Status: {status_code}")
 
+def test_demo_topics_verification():
+    """Test Demo Topics Verification - 5 games with 5 topics each (25 total)"""
+    print_test_header("Demo Topics Verification - New Improvements")
+    
+    expected_games = ["knight_online", "rise_online", "valorant", "cs2", "steam"]
+    total_topics = 0
+    
+    print("\n1. Testing Each Game Has Exactly 5 Topics...")
+    for game_id in expected_games:
+        response = make_request("GET", f"/games/{game_id}/topics")
+        if response and response.status_code == 200:
+            topics = response.json()
+            topic_count = len(topics)
+            total_topics += topic_count
+            
+            # Check if exactly 5 topics
+            if topic_count == 5:
+                print_result(f"{game_id.replace('_', ' ').title()} Topics Count", True, f"Found exactly 5 topics")
+                
+                # Verify Turkish content
+                turkish_content = all(
+                    any(char in topic.get('title', '') + topic.get('content', '') for char in 'çğıöşüÇĞIÖŞÜ') 
+                    or 'Türk' in topic.get('content', '') 
+                    or len(topic.get('title', '')) > 10  # Turkish titles tend to be descriptive
+                    for topic in topics
+                )
+                print_result(f"{game_id.replace('_', ' ').title()} Turkish Content", turkish_content, 
+                           f"Topics have proper Turkish content")
+                
+                # Check subtopic distribution
+                subtopics = [topic.get('subtopic') for topic in topics]
+                unique_subtopics = set(subtopics)
+                print_result(f"{game_id.replace('_', ' ').title()} Subtopic Variety", len(unique_subtopics) >= 3, 
+                           f"Subtopics: {list(unique_subtopics)}")
+            else:
+                print_result(f"{game_id.replace('_', ' ').title()} Topics Count", False, 
+                           f"Expected 5 topics, found {topic_count}")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"{game_id.replace('_', ' ').title()} Topics", False, f"Status: {status_code}")
+    
+    print(f"\n2. Testing Total Topics Count...")
+    print_result("Total Demo Topics", total_topics == 25, f"Found {total_topics}/25 total topics")
+
+def test_reply_system_comprehensive():
+    """Test Reply System Comprehensively - Focus on the reported issue"""
+    print_test_header("Reply System Comprehensive Testing")
+    
+    if not user_tokens.get("gamer1"):
+        print_result("Reply System", False, "No user token available")
+        return
+    
+    # First, get an existing topic to test replies
+    print("\n1. Getting Existing Topic for Reply Testing...")
+    response = make_request("GET", "/games/knight_online/topics")
+    if not response or response.status_code != 200:
+        print_result("Get Topics for Reply Test", False, "Cannot get topics")
+        return
+    
+    topics = response.json()
+    if not topics:
+        print_result("Get Topics for Reply Test", False, "No topics found")
+        return
+    
+    test_topic_id = topics[0]["topic_id"]
+    print_result("Get Test Topic", True, f"Using topic: {test_topic_id}")
+    
+    # Test 2: Add Multiple Replies
+    print("\n2. Testing Multiple Reply Addition...")
+    replies_to_add = [
+        "Bu konuda çok haklısın! Ben de aynı şeyi düşünüyordum.",
+        "Hangi serverda oynuyorsun? Belki birlikte oynayabiliriz.",
+        "Bu bilgi çok faydalı oldu, teşekkürler paylaştığın için!"
+    ]
+    
+    successful_replies = 0
+    for i, reply_content in enumerate(replies_to_add, 1):
+        reply_data = {
+            "topic_id": test_topic_id,
+            "content": reply_content
+        }
+        
+        response = make_request("POST", f"/topics/{test_topic_id}/reply", reply_data, user_tokens["gamer1"])
+        if response and response.status_code == 200:
+            successful_replies += 1
+            print_result(f"Add Reply {i}", True, f"Reply added successfully")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"Add Reply {i}", False, f"Status: {status_code}")
+    
+    # Test 3: Verify All Replies Were Persisted
+    print("\n3. Testing Reply Persistence...")
+    response = make_request("GET", f"/topics/{test_topic_id}")
+    if response and response.status_code == 200:
+        topic = response.json()
+        if "replies" in topic:
+            reply_count = len(topic["replies"])
+            print_result("Reply Persistence", reply_count >= successful_replies, 
+                        f"Found {reply_count} replies (expected at least {successful_replies})")
+            
+            # Check reply structure
+            if topic["replies"]:
+                reply = topic["replies"][-1]  # Check last reply
+                required_fields = ["reply_id", "content", "author", "created_at"]
+                has_all_fields = all(field in reply for field in required_fields)
+                print_result("Reply Structure", has_all_fields, f"Reply fields: {list(reply.keys())}")
+                
+                # Check if our content is there
+                our_reply_found = any(reply_content in reply["content"] for reply in topic["replies"] 
+                                    for reply_content in replies_to_add)
+                print_result("Reply Content Verification", our_reply_found, "Our reply content found in topic")
+        else:
+            print_result("Reply Persistence", False, "No replies field in topic")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Reply Persistence", False, f"Status: {status_code}")
+    
+    # Test 4: Reply with Different User
+    print("\n4. Testing Reply with Different User...")
+    if user_tokens.get("gamer2"):
+        reply_data = {
+            "topic_id": test_topic_id,
+            "content": "Ben de bu konuya katılıyorum. Çok güzel bir tartışma olmuş!"
+        }
+        
+        response = make_request("POST", f"/topics/{test_topic_id}/reply", reply_data, user_tokens["gamer2"])
+        if response and response.status_code == 200:
+            print_result("Multi-User Reply", True, "Different user can reply")
+            
+            # Verify author is correct
+            response = make_request("GET", f"/topics/{test_topic_id}")
+            if response and response.status_code == 200:
+                topic = response.json()
+                if topic["replies"]:
+                    last_reply = topic["replies"][-1]
+                    expected_author = TEST_USERS["gamer2"]["username"]
+                    if last_reply["author"] == expected_author:
+                        print_result("Reply Author Verification", True, f"Author: {last_reply['author']}")
+                    else:
+                        print_result("Reply Author Verification", False, 
+                                   f"Expected: {expected_author}, Got: {last_reply['author']}")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Multi-User Reply", False, f"Status: {status_code}")
+
+def test_item_images_api():
+    """Test Item Images API - New Feature"""
+    print_test_header("Item Images API Testing")
+    
+    print("\n1. Testing Item Images Endpoint...")
+    response = make_request("GET", "/item-images")
+    if response and response.status_code == 200:
+        item_images = response.json()
+        print_result("Item Images API", len(item_images) > 0, f"Found {len(item_images)} predefined items")
+        
+        # Check for expected items
+        expected_items = ["sword1", "armor1", "potion1", "ring1"]
+        found_items = [item.get("id") for item in item_images]
+        
+        for expected_id in expected_items:
+            if expected_id in found_items:
+                item = next(item for item in item_images if item["id"] == expected_id)
+                print_result(f"Item {expected_id}", True, f"Name: {item.get('name')}")
+                
+                # Check image data
+                if item.get("image") and item["image"].startswith("data:image/"):
+                    print_result(f"Item {expected_id} Image", True, "Has valid base64 image data")
+                else:
+                    print_result(f"Item {expected_id} Image", False, "Missing or invalid image data")
+            else:
+                print_result(f"Item {expected_id}", False, "Item not found")
+        
+        # Verify exactly 4 predefined items
+        print_result("Predefined Items Count", len(item_images) == 4, 
+                    f"Expected 4 items, found {len(item_images)}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Item Images API", False, f"Status: {status_code}")
+
+def test_inventory_with_images():
+    """Test Inventory with Image Data - New Feature"""
+    print_test_header("Inventory with Images Testing")
+    
+    if not user_tokens.get("gamer1"):
+        print_result("Inventory with Images", False, "No user token available")
+        return
+    
+    # First get available item images
+    print("\n1. Getting Available Item Images...")
+    response = make_request("GET", "/item-images")
+    if not response or response.status_code != 200:
+        print_result("Get Item Images", False, "Cannot get item images")
+        return
+    
+    item_images = response.json()
+    if not item_images:
+        print_result("Get Item Images", False, "No item images available")
+        return
+    
+    print_result("Get Item Images", True, f"Found {len(item_images)} available images")
+    
+    # Test 2: Add Inventory Items with Image Data
+    print("\n2. Testing Add Inventory Items with Images...")
+    test_items = [
+        {
+            "game_name": "Knight Online",
+            "item_name": "Efsanevi Ejder Kılıcı +15",
+            "description": "Ateş nefesi olan ejderlerden elde edilen nadir kılıç. Yüksek hasar ve büyülü özellikler.",
+            "rarity": "Efsanevi",
+            "image": item_images[0]["image"]  # Use first available image
+        },
+        {
+            "game_name": "Valorant", 
+            "item_name": "Phantom Elderflame Skin",
+            "description": "Ejder temalı özel silah görünümü. Animasyonlu efektler ve özel sesler.",
+            "rarity": "Efsanevi",
+            "image": item_images[1]["image"] if len(item_images) > 1 else item_images[0]["image"]
+        }
+    ]
+    
+    added_items = []
+    for i, item_data in enumerate(test_items, 1):
+        response = make_request("POST", "/profile/inventory", item_data, user_tokens["gamer1"])
+        if response and response.status_code == 200:
+            print_result(f"Add Item with Image {i}", True, f"Added: {item_data['item_name']}")
+            added_items.append(item_data)
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"Add Item with Image {i}", False, f"Status: {status_code}")
+    
+    # Test 3: Verify Items with Images in Profile
+    print("\n3. Testing Inventory Items with Images in Profile...")
+    response = make_request("GET", "/profile", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        profile = response.json()
+        if "inventory" in profile and profile["inventory"]:
+            items_with_images = [item for item in profile["inventory"] if item.get("image")]
+            print_result("Items with Images", len(items_with_images) >= len(added_items), 
+                        f"Found {len(items_with_images)} items with images")
+            
+            # Check specific items we added
+            for added_item in added_items:
+                found_item = next((item for item in profile["inventory"] 
+                                 if item["item_name"] == added_item["item_name"]), None)
+                if found_item:
+                    has_image = bool(found_item.get("image"))
+                    image_valid = found_item.get("image", "").startswith("data:image/") if has_image else False
+                    print_result(f"Item '{added_item['item_name']}' Image", image_valid, 
+                               "Has valid base64 image data" if image_valid else "Missing or invalid image")
+                else:
+                    print_result(f"Item '{added_item['item_name']}'", False, "Item not found in inventory")
+        else:
+            print_result("Items with Images", False, "No inventory items found")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Items with Images", False, f"Status: {status_code}")
+
 def test_admin_panel_backend():
     """Test Admin Panel Backend"""
     print_test_header("Admin Panel Backend")
