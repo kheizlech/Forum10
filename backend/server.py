@@ -65,6 +65,7 @@ class InventoryItem(BaseModel):
     item_name: str
     description: str
     rarity: str
+    image: Optional[str] = None  # Base64 encoded image
 
 # Helper functions
 def hash_password(password: str) -> str:
