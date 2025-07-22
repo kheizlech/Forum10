@@ -853,7 +853,7 @@ def test_admin_panel_backend():
 
 def run_all_tests():
     """Run all backend tests"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite - FOCUSED ON NEW IMPROVEMENTS")
+    print("🎮 Turkish Gaming Forum Backend API Test Suite - FOCUSED ON IMAGE UPLOAD FUNCTIONALITY")
     print(f"Testing against: {BASE_URL}")
     print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
@@ -861,13 +861,23 @@ def run_all_tests():
         # Run authentication first to get tokens
         test_user_authentication()
         
-        # Focus on new improvements as requested
+        # PRIORITY: Test new image upload functionality for topics
+        print("\n" + "="*80)
+        print("🎯 PRIORITY TESTING: NEW IMAGE UPLOAD FUNCTIONALITY FOR TOPICS")
+        print("="*80)
+        
+        test_topic_image_upload()
+        test_topic_image_edge_cases()
+        
+        # Also run existing tests for completeness and backward compatibility
+        print("\n" + "="*80)
+        print("🔄 BACKWARD COMPATIBILITY & EXISTING FUNCTIONALITY TESTING")
+        print("="*80)
+        
         test_demo_topics_verification()
         test_reply_system_comprehensive()
         test_item_images_api()
         test_inventory_with_images()
-        
-        # Also run existing tests for completeness
         test_forum_data_structure()
         test_game_management_api()
         test_topic_crud_operations()
@@ -875,7 +885,7 @@ def run_all_tests():
         test_admin_panel_backend()
         
         print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED - NEW IMPROVEMENTS VERIFIED")
+        print("🏁 ALL TESTS COMPLETED - IMAGE UPLOAD FUNCTIONALITY VERIFIED")
         print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}")
         
