@@ -642,18 +642,30 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
   };
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 hover:bg-gray-750 transition-colors">
+    <div className="bg-gray-800 rounded-xl p-6 hover:bg-gray-750 transition-colors shadow-lg border border-gray-700">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <span className="px-3 py-1 bg-blue-600 rounded-full text-sm">{topicData.subtopic}</span>
+            <span className="px-3 py-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full text-sm font-medium">{topicData.subtopic}</span>
             <span className="text-sm text-gray-400">@{topicData.author}</span>
             <span className="text-sm text-gray-400">
               {new Date(topicData.created_at).toLocaleDateString('tr-TR')}
             </span>
           </div>
-          <h3 className="text-xl font-semibold mb-2">{topicData.title}</h3>
-          <p className="text-gray-300">{topicData.content}</p>
+          <h3 className="text-xl font-semibold mb-3 text-white">{topicData.title}</h3>
+          <p className="text-gray-300 mb-3">{topicData.content}</p>
+          
+          {/* Display topic image if exists */}
+          {topicData.image && (
+            <div className="mb-4">
+              <img 
+                src={topicData.image} 
+                alt="Topic image" 
+                className="max-w-full h-64 object-cover rounded-lg border border-gray-600 shadow-md hover:shadow-lg transition-shadow cursor-pointer"
+                onClick={() => window.open(topicData.image, '_blank')}
+              />
+            </div>
+          )}
         </div>
       </div>
 
