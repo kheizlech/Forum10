@@ -591,6 +591,214 @@ def test_inventory_with_images():
         status_code = response.status_code if response else "No response"
         print_result("Items with Images", False, f"Status: {status_code}")
 
+def test_topic_image_upload():
+    """Test New Topic Creation with Images - FOCUS AREA"""
+    print_test_header("Topic Image Upload Functionality")
+    
+    if not user_tokens.get("gamer1"):
+        print_result("Topic Image Upload", False, "No user token available")
+        return
+    
+    # Sample base64 image data (small test image)
+    test_image_base64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    
+    # Test 1: Create Topic with Image
+    print("\n1. Testing Topic Creation with Image...")
+    topic_with_image = {
+        "title": "Efsanevi Ekipman Sergisi - Resimli İnceleme",
+        "content": "Arkadaşlar, yeni aldığım efsanevi ekipmanları sizlerle paylaşıyorum. Resimde görebileceğiniz gibi istatistikleri harika!",
+        "game_id": "knight_online",
+        "subtopic": "Pazar Alanı",
+        "image": test_image_base64
+    }
+    
+    response = make_request("POST", "/topics", topic_with_image, user_tokens["gamer1"])
+    topic_with_image_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        if "topic_id" in data:
+            topic_with_image_id = data["topic_id"]
+            print_result("Create Topic with Image", True, f"Topic ID: {topic_with_image_id}")
+        else:
+            print_result("Create Topic with Image", False, "No topic_id returned")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Create Topic with Image", False, f"Status: {status_code}")
+    
+    # Test 2: Create Topic without Image (Backward Compatibility)
+    print("\n2. Testing Topic Creation without Image (Backward Compatibility)...")
+    topic_without_image = {
+        "title": "Genel Tartışma - Yeni Güncelleme Hakkında",
+        "content": "Yeni güncelleme hakkında ne düşünüyorsunuz? Ben çok beğendim, özellikle yeni özellikler harika.",
+        "game_id": "valorant",
+        "subtopic": "Duyurular"
+        # No image field
+    }
+    
+    response = make_request("POST", "/topics", topic_without_image, user_tokens["gamer1"])
+    topic_without_image_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        if "topic_id" in data:
+            topic_without_image_id = data["topic_id"]
+            print_result("Create Topic without Image", True, f"Topic ID: {topic_without_image_id}")
+        else:
+            print_result("Create Topic without Image", False, "No topic_id returned")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Create Topic without Image", False, f"Status: {status_code}")
+    
+    # Test 3: Retrieve Topic with Image
+    if topic_with_image_id:
+        print("\n3. Testing Topic Retrieval with Image...")
+        response = make_request("GET", f"/topics/{topic_with_image_id}")
+        if response and response.status_code == 200:
+            topic = response.json()
+            if "image" in topic and topic["image"] == test_image_base64:
+                print_result("Retrieve Topic with Image", True, "Image data correctly stored and retrieved")
+            elif "image" in topic and topic["image"] is None:
+                print_result("Retrieve Topic with Image", False, "Image data was not stored")
+            elif "image" not in topic:
+                print_result("Retrieve Topic with Image", False, "Image field missing from response")
+            else:
+                print_result("Retrieve Topic with Image", False, "Image data corrupted or modified")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Retrieve Topic with Image", False, f"Status: {status_code}")
+    
+    # Test 4: Retrieve Topic without Image
+    if topic_without_image_id:
+        print("\n4. Testing Topic Retrieval without Image (Backward Compatibility)...")
+        response = make_request("GET", f"/topics/{topic_without_image_id}")
+        if response and response.status_code == 200:
+            topic = response.json()
+            if "image" in topic and topic["image"] is None:
+                print_result("Retrieve Topic without Image", True, "Image field present but null (correct)")
+            elif "image" not in topic:
+                print_result("Retrieve Topic without Image", True, "Image field not present (acceptable)")
+            else:
+                print_result("Retrieve Topic without Image", False, f"Unexpected image value: {topic.get('image')}")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Retrieve Topic without Image", False, f"Status: {status_code}")
+    
+    # Test 5: Game Topics List includes Image Data
+    print("\n5. Testing Game Topics List includes Image Data...")
+    response = make_request("GET", "/games/knight_online/topics")
+    if response and response.status_code == 200:
+        topics = response.json()
+        # Find our topic with image
+        our_topic = next((t for t in topics if t.get("topic_id") == topic_with_image_id), None)
+        if our_topic:
+            if "image" in our_topic and our_topic["image"] == test_image_base64:
+                print_result("Game Topics List with Images", True, "Image data included in topics list")
+            else:
+                print_result("Game Topics List with Images", False, "Image data missing or incorrect in topics list")
+        else:
+            print_result("Game Topics List with Images", False, "Our topic not found in game topics list")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Game Topics List with Images", False, f"Status: {status_code}")
+    
+    return topic_with_image_id, topic_without_image_id
+
+def test_topic_image_edge_cases():
+    """Test Edge Cases for Topic Image Upload"""
+    print_test_header("Topic Image Upload Edge Cases")
+    
+    if not user_tokens.get("gamer1"):
+        print_result("Topic Image Edge Cases", False, "No user token available")
+        return
+    
+    # Test 1: Invalid Base64 Data
+    print("\n1. Testing Invalid Base64 Image Data...")
+    topic_invalid_image = {
+        "title": "Test Topic - Invalid Image",
+        "content": "Testing with invalid base64 image data",
+        "game_id": "cs2",
+        "subtopic": "Rehberler",
+        "image": "invalid-base64-data-here"
+    }
+    
+    response = make_request("POST", "/topics", topic_invalid_image, user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        # Server accepts invalid base64 - this is acceptable behavior
+        print_result("Invalid Base64 Handling", True, "Server accepts invalid base64 (stored as-is)")
+    elif response and response.status_code == 400:
+        # Server rejects invalid base64 - also acceptable
+        print_result("Invalid Base64 Handling", True, "Server correctly rejects invalid base64")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Base64 Handling", False, f"Unexpected status: {status_code}")
+    
+    # Test 2: Large Image Data (simulate)
+    print("\n2. Testing Large Image Data Handling...")
+    # Create a larger base64 string (simulating a larger image)
+    large_image_data = "data:image/png;base64," + "A" * 1000  # 1KB of A's
+    topic_large_image = {
+        "title": "Test Topic - Large Image",
+        "content": "Testing with larger image data",
+        "game_id": "steam",
+        "subtopic": "Pazar Alanı",
+        "image": large_image_data
+    }
+    
+    response = make_request("POST", "/topics", topic_large_image, user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        data = response.json()
+        if "topic_id" in data:
+            # Verify the large image was stored correctly
+            topic_id = data["topic_id"]
+            response = make_request("GET", f"/topics/{topic_id}")
+            if response and response.status_code == 200:
+                topic = response.json()
+                if topic.get("image") == large_image_data:
+                    print_result("Large Image Handling", True, "Large image data stored and retrieved correctly")
+                else:
+                    print_result("Large Image Handling", False, "Large image data corrupted")
+            else:
+                print_result("Large Image Handling", False, "Cannot retrieve topic with large image")
+        else:
+            print_result("Large Image Handling", False, "Topic creation failed")
+    else:
+        status_code = response.status_code if response else "No response"
+        # Large images might be rejected due to size limits - this is acceptable
+        if status_code in [413, 400]:  # Payload too large or bad request
+            print_result("Large Image Handling", True, f"Server correctly limits large images (Status: {status_code})")
+        else:
+            print_result("Large Image Handling", False, f"Unexpected status: {status_code}")
+    
+    # Test 3: Empty Image Field
+    print("\n3. Testing Empty Image Field...")
+    topic_empty_image = {
+        "title": "Test Topic - Empty Image",
+        "content": "Testing with empty image field",
+        "game_id": "rise_online",
+        "subtopic": "Karakter",
+        "image": ""
+    }
+    
+    response = make_request("POST", "/topics", topic_empty_image, user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        data = response.json()
+        if "topic_id" in data:
+            # Verify empty image is handled correctly
+            topic_id = data["topic_id"]
+            response = make_request("GET", f"/topics/{topic_id}")
+            if response and response.status_code == 200:
+                topic = response.json()
+                if topic.get("image") == "" or topic.get("image") is None:
+                    print_result("Empty Image Handling", True, "Empty image field handled correctly")
+                else:
+                    print_result("Empty Image Handling", False, f"Unexpected image value: {topic.get('image')}")
+            else:
+                print_result("Empty Image Handling", False, "Cannot retrieve topic with empty image")
+        else:
+            print_result("Empty Image Handling", False, "Topic creation failed")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Empty Image Handling", False, f"Status: {status_code}")
+
 def test_admin_panel_backend():
     """Test Admin Panel Backend"""
     print_test_header("Admin Panel Backend")
