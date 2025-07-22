@@ -750,11 +750,6 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
           )}
         </div>
       )}
-              </button>
-            </form>
-          )}
-        </div>
-      )}
     </div>
   );
 };
