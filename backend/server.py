@@ -444,6 +444,7 @@ async def create_topic(topic: Topic, current_user = Depends(verify_token)):
         "subtopic": topic.subtopic,
         "title": topic.title,
         "content": topic.content,
+        "image": topic.image,  # Add image support
         "author": current_user["username"],
         "created_at": datetime.utcnow(),
         "replies": []
