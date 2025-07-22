@@ -1,54 +1,1141 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect, createContext, useContext } from 'react';
+import './App.css';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+// Auth Context
+const AuthContext = createContext();
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
 
   useEffect(() => {
-    helloWorldApi();
-  }, []);
+    if (token) {
+      // Verify token and get user info
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        setUser(JSON.parse(userData));
+      }
+    }
+  }, [token]);
+
+  const login = (userData, userToken) => {
+    setUser(userData);
+    setToken(userToken);
+    localStorage.setItem('token', userToken);
+    localStorage.setItem('user', JSON.stringify(userData));
+  };
+
+  const logout = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
+    <AuthContext.Provider value={{ user, token, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+const useAuth = () => useContext(AuthContext);
+
+// Main App Component
+function App() {
+  const [currentView, setCurrentView] = useState('home');
+  const [selectedGame, setSelectedGame] = useState(null);
+  const [selectedSubtopic, setSelectedSubtopic] = useState(null);
+
+  return (
+    <AuthProvider>
+      <div className="min-h-screen bg-gray-900 text-white">
+        <Header setCurrentView={setCurrentView} currentView={currentView} />
+        
+        <main className="container mx-auto px-4 py-8">
+          {currentView === 'home' && (
+            <HomePage 
+              setCurrentView={setCurrentView}
+              setSelectedGame={setSelectedGame}
+              setSelectedSubtopic={setSelectedSubtopic}
+            />
+          )}
+          {currentView === 'login' && <LoginPage setCurrentView={setCurrentView} />}
+          {currentView === 'register' && <RegisterPage setCurrentView={setCurrentView} />}
+          {currentView === 'forum' && (
+            <ForumPage 
+              selectedGame={selectedGame}
+              selectedSubtopic={selectedSubtopic}
+              setSelectedSubtopic={setSelectedSubtopic}
+            />
+          )}
+          {currentView === 'profile' && <ProfilePage />}
+          {currentView === 'admin' && <AdminPage />}
+        </main>
+      </div>
+    </AuthProvider>
+  );
+}
+
+// Header Component
+const Header = ({ setCurrentView, currentView }) => {
+  const { user, logout } = useAuth();
+
+  return (
+    <header className="bg-gray-800 shadow-lg">
+      <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+        <h1 
+          className="text-3xl font-bold text-blue-400 cursor-pointer hover:text-blue-300 transition-colors"
+          onClick={() => setCurrentView('home')}
         >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+          🎮 Oyun Forumu
+        </h1>
+        
+        <nav className="flex items-center space-x-4">
+          <button
+            onClick={() => setCurrentView('home')}
+            className={`px-4 py-2 rounded-lg transition-colors ${
+              currentView === 'home' ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
+            }`}
+          >
+            Ana Sayfa
+          </button>
+          
+          {user ? (
+            <>
+              <button
+                onClick={() => setCurrentView('profile')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  currentView === 'profile' ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
+                }`}
+              >
+                Profil
+              </button>
+              {user.role === 'admin' && (
+                <button
+                  onClick={() => setCurrentView('admin')}
+                  className={`px-4 py-2 rounded-lg transition-colors ${
+                    currentView === 'admin' ? 'bg-red-600' : 'bg-red-700 hover:bg-red-600'
+                  }`}
+                >
+                  Admin Panel
+                </button>
+              )}
+              <span className="text-gray-300">Hoş geldin, {user.username}!</span>
+              <button
+                onClick={logout}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+              >
+                Çıkış
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setCurrentView('login')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  currentView === 'login' ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
+                }`}
+              >
+                Giriş
+              </button>
+              <button
+                onClick={() => setCurrentView('register')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  currentView === 'register' ? 'bg-green-600' : 'bg-green-700 hover:bg-green-600'
+                }`}
+              >
+                Kayıt Ol
+              </button>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+};
+
+// Home Page Component
+const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
+  const games = [
+    {
+      id: 'knight_online',
+      name: 'Knight Online',
+      image: 'https://images.unsplash.com/photo-1727449323072-069009f3ed0c',
+      description: 'Efsanevi MMORPG oyunu'
+    },
+    {
+      id: 'rise_online',
+      name: 'Rise Online',
+      image: 'https://images.unsplash.com/photo-1734122373993-36745ac6b688',
+      description: 'Türk yapımı MMORPG'
+    },
+    {
+      id: 'valorant',
+      name: 'Valorant',
+      image: 'https://images.unsplash.com/photo-1732631486871-267980e49951',
+      description: 'Taktiksel FPS oyunu'
+    },
+    {
+      id: 'cs2',
+      name: 'CS2',
+      image: 'https://images.unsplash.com/photo-1725274062163-ae32eb94087c',
+      description: 'Counter-Strike 2'
+    },
+    {
+      id: 'steam',
+      name: 'Steam',
+      image: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575',
+      description: 'Steam Oyun Platformu'
+    }
+  ];
+
+  const handleGameClick = (game) => {
+    setSelectedGame(game);
+    setSelectedSubtopic(null);
+    setCurrentView('forum');
+  };
+
+  return (
+    <div className="space-y-8">
+      <section className="text-center">
+        <h2 className="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+          Oyun Forumu'na Hoş Geldiniz
+        </h2>
+        <p className="text-xl text-gray-300 mb-8">
+          Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!
+        </p>
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        {games.map((game) => (
+          <div
+            key={game.id}
+            className="group relative overflow-hidden rounded-xl bg-gray-800 shadow-2xl cursor-pointer transform transition-all duration-300 hover:scale-105 hover:shadow-3xl"
+            onClick={() => handleGameClick(game)}
+          >
+            <div className="aspect-video overflow-hidden">
+              <img
+                src={game.image}
+                alt={game.name}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-80"></div>
+            </div>
+            
+            <div className="absolute bottom-0 left-0 right-0 p-6">
+              <h3 className="text-2xl font-bold mb-2 text-white group-hover:text-blue-400 transition-colors">
+                {game.name}
+              </h3>
+              <p className="text-gray-300 group-hover:text-white transition-colors">
+                {game.description}
+              </p>
+            </div>
+            
+            <div className="absolute top-4 right-4">
+              <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="bg-gray-800 rounded-2xl p-8 max-w-4xl mx-auto">
+        <h3 className="text-3xl font-bold mb-6 text-center">Forum Özellikleri</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="flex items-start space-x-4">
+            <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
+              <span className="text-2xl">💬</span>
+            </div>
+            <div>
+              <h4 className="text-xl font-semibold mb-2">Konu Tartışmaları</h4>
+              <p className="text-gray-300">Her oyun için detaylı konu başlıkları ve alt kategoriler</p>
+            </div>
+          </div>
+          
+          <div className="flex items-start space-x-4">
+            <div className="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center">
+              <span className="text-2xl">🎒</span>
+            </div>
+            <div>
+              <h4 className="text-xl font-semibold mb-2">Envanter Sistemi</h4>
+              <p className="text-gray-300">Oyun itemlerinizi profilinizde sergileyin</p>
+            </div>
+          </div>
+          
+          <div className="flex items-start space-x-4">
+            <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center">
+              <span className="text-2xl">🏪</span>
+            </div>
+            <div>
+              <h4 className="text-xl font-semibold mb-2">Pazar Alanı</h4>
+              <p className="text-gray-300">Oyun itemlerini alın ve satın</p>
+            </div>
+          </div>
+          
+          <div className="flex items-start space-x-4">
+            <div className="w-12 h-12 bg-red-600 rounded-lg flex items-center justify-center">
+              <span className="text-2xl">🛡️</span>
+            </div>
+            <div>
+              <h4 className="text-xl font-semibold mb-2">Güvenli Üyelik</h4>
+              <p className="text-gray-300">Güvenli giriş ve profil yönetimi</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
 
-function App() {
+// Login Page Component
+const LoginPage = ({ setCurrentView }) => {
+  const [formData, setFormData] = useState({ username: '', password: '' });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { login } = useAuth();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        login(data.user, data.token);
+        setCurrentView('home');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.detail || 'Giriş başarısız');
+      }
+    } catch (err) {
+      setError('Bağlantı hatası');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="max-w-md mx-auto bg-gray-800 rounded-2xl p-8 shadow-2xl">
+      <h2 className="text-3xl font-bold mb-6 text-center">Giriş Yap</h2>
+      
+      {error && (
+        <div className="bg-red-600 text-white p-4 rounded-lg mb-6">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div>
+          <label className="block text-sm font-medium mb-2">Kullanıcı Adı</label>
+          <input
+            type="text"
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-2">Şifre</label>
+          <input
+            type="password"
+            value={formData.password}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50"
+        >
+          {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
+        </button>
+      </form>
+
+      <p className="text-center mt-6 text-gray-300">
+        Hesabınız yok mu?{' '}
+        <button
+          onClick={() => setCurrentView('register')}
+          className="text-blue-400 hover:text-blue-300 transition-colors"
+        >
+          Kayıt olun
+        </button>
+      </p>
+      
+      <div className="mt-4 p-4 bg-gray-700 rounded-lg">
+        <p className="text-sm text-gray-300 mb-2">Demo hesaplar:</p>
+        <p className="text-xs text-gray-400">Admin: admin / admin123</p>
+      </div>
     </div>
   );
-}
+};
+
+// Register Page Component  
+const RegisterPage = ({ setCurrentView }) => {
+  const [formData, setFormData] = useState({ username: '', email: '', password: '' });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { login } = useAuth();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        login(data.user, data.token);
+        setCurrentView('home');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.detail || 'Kayıt başarısız');
+      }
+    } catch (err) {
+      setError('Bağlantı hatası');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto bg-gray-800 rounded-2xl p-8 shadow-2xl">
+      <h2 className="text-3xl font-bold mb-6 text-center">Kayıt Ol</h2>
+      
+      {error && (
+        <div className="bg-red-600 text-white p-4 rounded-lg mb-6">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div>
+          <label className="block text-sm font-medium mb-2">Kullanıcı Adı</label>
+          <input
+            type="text"
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-2">E-posta</label>
+          <input
+            type="email"
+            value={formData.email}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-2">Şifre</label>
+          <input
+            type="password"
+            value={formData.password}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-colors"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-green-600 hover:bg-green-700 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50"
+        >
+          {loading ? 'Kayıt yapılıyor...' : 'Kayıt Ol'}
+        </button>
+      </form>
+
+      <p className="text-center mt-6 text-gray-300">
+        Zaten hesabınız var mı?{' '}
+        <button
+          onClick={() => setCurrentView('login')}
+          className="text-blue-400 hover:text-blue-300 transition-colors"
+        >
+          Giriş yapın
+        </button>
+      </p>
+    </div>
+  );
+};
+
+// Forum Page Component
+const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
+  const [topics, setTopics] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showCreateTopic, setShowCreateTopic] = useState(false);
+  const { user, token } = useAuth();
+
+  const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
+
+  useEffect(() => {
+    if (selectedGame) {
+      loadTopics();
+    }
+  }, [selectedGame, selectedSubtopic]);
+
+  const loadTopics = async () => {
+    setLoading(true);
+    try {
+      const url = selectedSubtopic 
+        ? `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/topics?subtopic=${selectedSubtopic}`
+        : `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/topics`;
+      
+      const response = await fetch(url);
+      if (response.ok) {
+        const data = await response.json();
+        setTopics(data);
+      }
+    } catch (err) {
+      console.error('Topics loading error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-gray-800 rounded-2xl p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-3xl font-bold">{selectedGame?.name} Forum</h2>
+          {user && (
+            <button
+              onClick={() => setShowCreateTopic(true)}
+              className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg transition-colors"
+            >
+              Yeni Konu Aç
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-3 mb-6">
+          <button
+            onClick={() => setSelectedSubtopic(null)}
+            className={`px-4 py-2 rounded-lg transition-colors ${
+              !selectedSubtopic ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
+            }`}
+          >
+            Tümü
+          </button>
+          {subtopics.map((subtopic) => (
+            <button
+              key={subtopic}
+              onClick={() => setSelectedSubtopic(subtopic)}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                selectedSubtopic === subtopic ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
+              }`}
+            >
+              {subtopic}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {showCreateTopic && (
+        <CreateTopicModal
+          gameId={selectedGame?.id}
+          onClose={() => setShowCreateTopic(false)}
+          onSuccess={loadTopics}
+          selectedSubtopic={selectedSubtopic}
+        />
+      )}
+
+      <div className="space-y-4">
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+            <p className="mt-2">Konular yükleniyor...</p>
+          </div>
+        ) : topics.length === 0 ? (
+          <div className="text-center py-12 bg-gray-800 rounded-2xl">
+            <h3 className="text-xl mb-2">Henüz konu yok</h3>
+            <p className="text-gray-400">İlk konuyu siz açın!</p>
+          </div>
+        ) : (
+          topics.map((topic) => (
+            <TopicCard key={topic.topic_id} topic={topic} />
+          ))
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Topic Card Component
+const TopicCard = ({ topic }) => {
+  const [showReplies, setShowReplies] = useState(false);
+  const [replyContent, setReplyContent] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { user, token } = useAuth();
+
+  const handleReply = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics/${topic.topic_id}/reply`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ content: replyContent })
+      });
+
+      if (response.ok) {
+        setReplyContent('');
+        // Refresh topic to show new reply
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error('Reply error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-gray-800 rounded-xl p-6 hover:bg-gray-750 transition-colors">
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex-1">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="px-3 py-1 bg-blue-600 rounded-full text-sm">{topic.subtopic}</span>
+            <span className="text-sm text-gray-400">@{topic.author}</span>
+            <span className="text-sm text-gray-400">
+              {new Date(topic.created_at).toLocaleDateString('tr-TR')}
+            </span>
+          </div>
+          <h3 className="text-xl font-semibold mb-2">{topic.title}</h3>
+          <p className="text-gray-300">{topic.content}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between pt-4 border-t border-gray-700">
+        <button
+          onClick={() => setShowReplies(!showReplies)}
+          className="text-blue-400 hover:text-blue-300 transition-colors"
+        >
+          {topic.replies?.length || 0} Yanıt {showReplies ? '▲' : '▼'}
+        </button>
+      </div>
+
+      {showReplies && (
+        <div className="mt-4 space-y-4">
+          {topic.replies?.map((reply) => (
+            <div key={reply.reply_id} className="bg-gray-700 rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-sm text-blue-400">@{reply.author}</span>
+                <span className="text-sm text-gray-400">
+                  {new Date(reply.created_at).toLocaleDateString('tr-TR')}
+                </span>
+              </div>
+              <p className="text-gray-300">{reply.content}</p>
+            </div>
+          ))}
+
+          {user && (
+            <form onSubmit={handleReply} className="mt-4">
+              <textarea
+                value={replyContent}
+                onChange={(e) => setReplyContent(e.target.value)}
+                placeholder="Yanıtınızı yazın..."
+                className="w-full px-4 py-3 bg-gray-700 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 outline-none"
+                rows="3"
+                required
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+              >
+                {loading ? 'Gönderiliyor...' : 'Yanıtla'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Create Topic Modal
+const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic }) => {
+  const [formData, setFormData] = useState({
+    title: '',
+    content: '',
+    subtopic: selectedSubtopic || 'Genel'
+  });
+  const [loading, setLoading] = useState(false);
+  const { token } = useAuth();
+
+  const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ...formData, game_id: gameId })
+      });
+
+      if (response.ok) {
+        onSuccess();
+        onClose();
+      }
+    } catch (err) {
+      console.error('Topic creation error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 rounded-2xl p-8 max-w-2xl w-full mx-4">
+        <h3 className="text-2xl font-bold mb-6">Yeni Konu Aç</h3>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium mb-2">Kategori</label>
+            <select
+              value={formData.subtopic}
+              onChange={(e) => setFormData({ ...formData, subtopic: e.target.value })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+              {subtopics.map((subtopic) => (
+                <option key={subtopic} value={subtopic}>{subtopic}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Başlık</label>
+            <input
+              type="text"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">İçerik</label>
+            <textarea
+              value={formData.content}
+              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 outline-none"
+              rows="6"
+              required
+            />
+          </div>
+
+          <div className="flex justify-end space-x-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-6 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
+            >
+              {loading ? 'Oluşturuluyor...' : 'Konu Aç'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// Profile Page Component
+const ProfilePage = () => {
+  const [profile, setProfile] = useState(null);
+  const [showAddItem, setShowAddItem] = useState(false);
+  const [newItem, setNewItem] = useState({
+    game_name: '',
+    item_name: '',
+    description: '',
+    rarity: 'Yaygın'
+  });
+  const { user, token } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      loadProfile();
+    }
+  }, [user]);
+
+  const loadProfile = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/profile`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setProfile(data);
+      }
+    } catch (err) {
+      console.error('Profile loading error:', err);
+    }
+  };
+
+  const handleAddItem = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/profile/inventory`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(newItem)
+      });
+
+      if (response.ok) {
+        setNewItem({ game_name: '', item_name: '', description: '', rarity: 'Yaygın' });
+        setShowAddItem(false);
+        loadProfile();
+      }
+    } catch (err) {
+      console.error('Add item error:', err);
+    }
+  };
+
+  const handleRemoveItem = async (itemId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/profile/inventory/${itemId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        loadProfile();
+      }
+    } catch (err) {
+      console.error('Remove item error:', err);
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-2xl mb-4">Profil sayfasına erişim için giriş yapmalısınız</h2>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-8">
+      <div className="bg-gray-800 rounded-2xl p-8">
+        <h2 className="text-3xl font-bold mb-6">Profil</h2>
+        
+        {profile && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h3 className="text-xl font-semibold mb-4">Kullanıcı Bilgileri</h3>
+              <div className="space-y-3">
+                <p><span className="font-medium">Kullanıcı Adı:</span> {profile.username}</p>
+                <p><span className="font-medium">E-posta:</span> {profile.email}</p>
+                <p><span className="font-medium">Rol:</span> {profile.role}</p>
+              </div>
+            </div>
+            
+            <div>
+              <h3 className="text-xl font-semibold mb-4">İstatistikler</h3>
+              <div className="space-y-3">
+                <p><span className="font-medium">Envanter Sayısı:</span> {profile.inventory?.length || 0}</p>
+                <p><span className="font-medium">Oyun Listesi:</span> {profile.games?.length || 0}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-gray-800 rounded-2xl p-8">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-2xl font-semibold">Oyun Envanteri</h3>
+          <button
+            onClick={() => setShowAddItem(true)}
+            className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition-colors"
+          >
+            Item Ekle
+          </button>
+        </div>
+
+        {profile?.inventory?.length === 0 ? (
+          <p className="text-gray-400 text-center py-8">Henüz envanterinde item yok</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {profile?.inventory?.map((item) => (
+              <div key={item.item_id} className="bg-gray-700 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-semibold">{item.item_name}</h4>
+                  <button
+                    onClick={() => handleRemoveItem(item.item_id)}
+                    className="text-red-400 hover:text-red-300 transition-colors"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <p className="text-sm text-gray-300 mb-2">{item.game_name}</p>
+                <p className="text-sm text-gray-400 mb-2">{item.description}</p>
+                <span className={`inline-block px-2 py-1 rounded text-xs ${
+                  item.rarity === 'Efsanevi' ? 'bg-orange-600' :
+                  item.rarity === 'Nadir' ? 'bg-purple-600' :
+                  item.rarity === 'Seyrek' ? 'bg-blue-600' : 'bg-gray-600'
+                }`}>
+                  {item.rarity}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {showAddItem && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-2xl p-8 max-w-md w-full mx-4">
+            <h3 className="text-2xl font-bold mb-6">Yeni Item Ekle</h3>
+            
+            <form onSubmit={handleAddItem} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Oyun Adı</label>
+                <input
+                  type="text"
+                  value={newItem.game_name}
+                  onChange={(e) => setNewItem({ ...newItem, game_name: e.target.value })}
+                  className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Item Adı</label>
+                <input
+                  type="text"
+                  value={newItem.item_name}
+                  onChange={(e) => setNewItem({ ...newItem, item_name: e.target.value })}
+                  className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Açıklama</label>
+                <textarea
+                  value={newItem.description}
+                  onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
+                  className="w-full px-4 py-3 bg-gray-700 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 outline-none"
+                  rows="3"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Nadirlik</label>
+                <select
+                  value={newItem.rarity}
+                  onChange={(e) => setNewItem({ ...newItem, rarity: e.target.value })}
+                  className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                >
+                  <option value="Yaygın">Yaygın</option>
+                  <option value="Seyrek">Seyrek</option>
+                  <option value="Nadir">Nadir</option>
+                  <option value="Efsanevi">Efsanevi</option>
+                </select>
+              </div>
+
+              <div className="flex justify-end space-x-4">
+                <button
+                  type="button"
+                  onClick={() => setShowAddItem(false)}
+                  className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors"
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition-colors"
+                >
+                  Ekle
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Admin Page Component
+const AdminPage = () => {
+  const [allUsers, setAllUsers] = useState([]);
+  const [allTopics, setAllTopics] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const { user, token } = useAuth();
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      loadAdminData();
+    }
+  }, [user]);
+
+  const loadAdminData = async () => {
+    setLoading(true);
+    try {
+      const [usersResponse, topicsResponse] = await Promise.all([
+        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/users`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games/knight_online/topics`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ]);
+
+      if (usersResponse.ok) {
+        const users = await usersResponse.json();
+        setAllUsers(users);
+      }
+
+      if (topicsResponse.ok) {
+        const topics = await topicsResponse.json();
+        setAllTopics(topics);
+      }
+    } catch (err) {
+      console.error('Admin data loading error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteTopic = async (topicId) => {
+    if (window.confirm('Bu konuyu silmek istediğinizden emin misiniz?')) {
+      try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/topics/${topicId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (response.ok) {
+          loadAdminData();
+        }
+      } catch (err) {
+        console.error('Topic deletion error:', err);
+      }
+    }
+  };
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-2xl mb-4">Bu sayfaya erişim yetkiniz yok</h2>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      <h2 className="text-3xl font-bold">Admin Panel</h2>
+
+      {loading ? (
+        <div className="text-center py-8">
+          <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+          <p className="mt-2">Veriler yükleniyor...</p>
+        </div>
+      ) : (
+        <>
+          <div className="bg-gray-800 rounded-2xl p-8">
+            <h3 className="text-2xl font-semibold mb-6">Kullanıcılar</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-700">
+                    <th className="text-left py-3">Kullanıcı Adı</th>
+                    <th className="text-left py-3">E-posta</th>
+                    <th className="text-left py-3">Rol</th>
+                    <th className="text-left py-3">Kayıt Tarihi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allUsers.map((user) => (
+                    <tr key={user.user_id} className="border-b border-gray-700">
+                      <td className="py-3">{user.username}</td>
+                      <td className="py-3">{user.email}</td>
+                      <td className="py-3">
+                        <span className={`px-2 py-1 rounded text-xs ${
+                          user.role === 'admin' ? 'bg-red-600' : 'bg-blue-600'
+                        }`}>
+                          {user.role}
+                        </span>
+                      </td>
+                      <td className="py-3">
+                        {new Date(user.created_at).toLocaleDateString('tr-TR')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-gray-800 rounded-2xl p-8">
+            <h3 className="text-2xl font-semibold mb-6">Konular</h3>
+            <div className="space-y-4">
+              {allTopics.map((topic) => (
+                <div key={topic.topic_id} className="bg-gray-700 rounded-lg p-4 flex items-center justify-between">
+                  <div>
+                    <h4 className="font-semibold">{topic.title}</h4>
+                    <p className="text-sm text-gray-300">
+                      {topic.subtopic} • {topic.author} • {new Date(topic.created_at).toLocaleDateString('tr-TR')}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => deleteTopic(topic.topic_id)}
+                    className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
+                  >
+                    Sil
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 export default App;
