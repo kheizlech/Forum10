@@ -645,13 +645,21 @@ def test_admin_panel_backend():
 
 def run_all_tests():
     """Run all backend tests"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite")
+    print("🎮 Turkish Gaming Forum Backend API Test Suite - FOCUSED ON NEW IMPROVEMENTS")
     print(f"Testing against: {BASE_URL}")
     print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
     try:
-        # Run tests in order
+        # Run authentication first to get tokens
         test_user_authentication()
+        
+        # Focus on new improvements as requested
+        test_demo_topics_verification()
+        test_reply_system_comprehensive()
+        test_item_images_api()
+        test_inventory_with_images()
+        
+        # Also run existing tests for completeness
         test_forum_data_structure()
         test_game_management_api()
         test_topic_crud_operations()
@@ -659,7 +667,7 @@ def run_all_tests():
         test_admin_panel_backend()
         
         print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED")
+        print("🏁 ALL TESTS COMPLETED - NEW IMPROVEMENTS VERIFIED")
         print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}")
         
