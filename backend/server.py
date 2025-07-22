@@ -58,7 +58,9 @@ class Topic(BaseModel):
     image: Optional[str] = None  # Base64 encoded image
 
 class Post(BaseModel):
-    topic_id: str
+    content: str
+
+class Reply(BaseModel):
     content: str
 
 class InventoryItem(BaseModel):
