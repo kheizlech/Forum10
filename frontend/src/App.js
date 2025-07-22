@@ -617,9 +617,10 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
         await refreshTopic();
         if (onTopicUpdate) onTopicUpdate();
       } else {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({ detail: 'Bilinmeyen hata' }));
         console.error('Reply error:', errorData);
-        alert('Yanıt gönderilirken hata oluştu: ' + (errorData.detail || 'Bilinmeyen hata'));
+        const errorMessage = typeof errorData.detail === 'string' ? errorData.detail : 'Yanıt gönderilirken hata oluştu';
+        alert('Hata: ' + errorMessage);
       }
     } catch (err) {
       console.error('Reply error:', err);
