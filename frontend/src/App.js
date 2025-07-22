@@ -575,7 +575,11 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
           </div>
         ) : (
           topics.map((topic) => (
-            <TopicCard key={topic.topic_id} topic={topic} />
+            <TopicCard 
+              key={topic.topic_id} 
+              topic={topic} 
+              onTopicUpdate={loadTopics}
+            />
           ))
         )}
       </div>
