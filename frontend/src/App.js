@@ -670,44 +670,86 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
       </div>
 
       <div className="flex items-center justify-between pt-4 border-t border-gray-700">
-        <button
-          onClick={() => setShowReplies(!showReplies)}
-          className="text-blue-400 hover:text-blue-300 transition-colors"
-        >
-          {topicData.replies?.length || 0} Yanıt {showReplies ? '▲' : '▼'}
-        </button>
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={() => setShowReplies(!showReplies)}
+            className="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 px-4 py-2 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md"
+          >
+            <span className="text-white font-medium">💬 {topicData.replies?.length || 0} Yanıt</span>
+            <span className="text-blue-200">{showReplies ? '▲' : '▼'}</span>
+          </button>
+          
+          {user && !showReplies && (
+            <button
+              onClick={() => setShowReplies(true)}
+              className="text-gray-400 hover:text-white transition-colors px-3 py-2 rounded-lg hover:bg-gray-700"
+            >
+              💬 Hızlı Yanıt
+            </button>
+          )}
+        </div>
       </div>
 
       {showReplies && (
-        <div className="mt-4 space-y-4">
-          {topicData.replies?.map((reply) => (
-            <div key={reply.reply_id} className="bg-gray-700 rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-sm text-blue-400">@{reply.author}</span>
-                <span className="text-sm text-gray-400">
-                  {new Date(reply.created_at).toLocaleDateString('tr-TR')}
-                </span>
+        <div className="mt-6 bg-gray-750 rounded-xl p-4 border border-gray-600">
+          <h4 className="text-lg font-semibold mb-4 text-blue-300">💬 Yanıtlar ({topicData.replies?.length || 0})</h4>
+          
+          <div className="space-y-4 mb-6">
+            {topicData.replies?.length === 0 ? (
+              <div className="text-center py-6 text-gray-400">
+                <div className="text-4xl mb-2">💭</div>
+                <p>Henüz yanıt yok. İlk yanıtı siz verin!</p>
               </div>
-              <p className="text-gray-300">{reply.content}</p>
-            </div>
-          ))}
+            ) : (
+              topicData.replies?.map((reply) => (
+                <div key={reply.reply_id} className="bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="bg-gradient-to-r from-green-600 to-green-700 px-2 py-1 rounded-full text-xs font-medium text-white">@{reply.author}</span>
+                    <span className="text-xs text-gray-400">
+                      {new Date(reply.created_at).toLocaleDateString('tr-TR')} - {new Date(reply.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <p className="text-gray-300 leading-relaxed">{reply.content}</p>
+                </div>
+              ))
+            )}
+          </div>
 
-          {user && (
-            <form onSubmit={handleReply} className="mt-4">
-              <textarea
-                value={replyContent}
-                onChange={(e) => setReplyContent(e.target.value)}
-                placeholder="Yanıtınızı yazın..."
-                className="w-full px-4 py-3 bg-gray-700 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 outline-none"
-                rows="3"
-                required
-              />
-              <button
-                type="submit"
-                disabled={loading || !replyContent.trim()}
-                className="mt-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
-              >
-                {loading ? 'Gönderiliyor...' : 'Yanıtla'}
+          {user ? (
+            <div className="border-t border-gray-600 pt-4">
+              <form onSubmit={handleReply} className="space-y-3">
+                <div className="relative">
+                  <textarea
+                    value={replyContent}
+                    onChange={(e) => setReplyContent(e.target.value)}
+                    placeholder="💭 Düşüncelerinizi paylaşın..."
+                    className="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                    rows="3"
+                    required
+                  />
+                  <div className="absolute bottom-2 right-2 text-xs text-gray-500">
+                    {replyContent.length}/500
+                  </div>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-400">@{user.username} olarak yanıtlıyorsunuz</span>
+                  <button
+                    type="submit"
+                    disabled={loading || !replyContent.trim()}
+                    className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 px-6 py-2 rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 shadow-md font-medium"
+                  >
+                    {loading ? '🔄 Gönderiliyor...' : '🚀 Yanıtla'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <div className="text-center py-4 bg-gray-800 rounded-lg border border-gray-600">
+              <p className="text-gray-400">Yanıt vermek için <span className="text-blue-400 cursor-pointer hover:text-blue-300">giriş yapın</span></p>
+            </div>
+          )}
+        </div>
+      )}
               </button>
             </form>
           )}
