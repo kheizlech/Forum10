@@ -624,7 +624,8 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
       }
     } catch (err) {
       console.error('Reply error:', err);
-      alert('Bağlantı hatası oluştu. Lütfen tekrar deneyin.');
+      const errorMessage = err.message || 'Bağlantı hatası oluştu';
+      alert('Bağlantı hatası: ' + errorMessage + '. Lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
     }
