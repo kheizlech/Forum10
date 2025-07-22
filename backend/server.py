@@ -468,7 +468,7 @@ async def reply_to_topic(topic_id: str, reply: Reply, current_user = Depends(ver
     if not topic:
         raise HTTPException(status_code=404, detail="Topic not found")
     
-    reply = {
+    reply_data = {
         "reply_id": str(uuid.uuid4()),
         "content": reply.content,
         "author": current_user["username"],
@@ -477,7 +477,7 @@ async def reply_to_topic(topic_id: str, reply: Reply, current_user = Depends(ver
     
     topics_collection.update_one(
         {"topic_id": topic_id},
-        {"$push": {"replies": reply}}
+        {"$push": {"replies": reply_data}}
     )
     
     return {"message": "Reply added successfully"}
