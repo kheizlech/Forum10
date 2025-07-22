@@ -803,6 +803,54 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic }) => {
             />
           </div>
 
+          {/* Image Upload Section */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Resim Ekle (İsteğe Bağlı)</label>
+            <div className="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-gray-500 transition-colors">
+              {imagePreview ? (
+                <div className="relative">
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    className="max-w-full h-48 object-cover rounded-lg mx-auto mb-4"
+                  />
+                  <div className="flex justify-center space-x-3">
+                    <label className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg cursor-pointer transition-colors">
+                      <span>📷 Değiştir</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={removeImage}
+                      className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
+                    >
+                      🗑️ Kaldır
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-6xl mb-4">📷</div>
+                  <p className="text-gray-400 mb-4">Resim yüklemek için tıklayın veya sürükleyip bırakın</p>
+                  <label className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg cursor-pointer transition-colors inline-block">
+                    <span>Resim Seç</span>
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="flex justify-end space-x-4">
             <button
               type="button"
