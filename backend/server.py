@@ -498,6 +498,7 @@ async def add_inventory_item(item: InventoryItem, current_user = Depends(verify_
         "item_name": item.item_name,
         "description": item.description,
         "rarity": item.rarity,
+        "image": item.image,  # Base64 image
         "added_at": datetime.utcnow()
     }
     
@@ -507,6 +508,34 @@ async def add_inventory_item(item: InventoryItem, current_user = Depends(verify_
     )
     
     return {"message": "Item added to inventory"}
+
+# Get available item images
+@app.get("/api/item-images")
+async def get_item_images():
+    """Return available item images for selection"""
+    item_images = [
+        {
+            "id": "sword1",
+            "name": "Efsanevi Kılıç",
+            "image": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjMWYyOTM3Ii8+CjxwYXRoIGQ9Ik0zMiAxMEwzNiAxNEgzOFY1MEgzNFYxNEgzMkwzMiAxMFoiIGZpbGw9IiNmZmYiLz4KPHA+RWZzYW5ldmkgS8SxbMSxw6c8L3A+Cjwvc3ZnPgo="
+        },
+        {
+            "id": "armor1", 
+            "name": "Ejderha Zırhı",
+            "image": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjOGI1Y2Y2Ii8+CjxwYXRoIGQ9Ik0zMiA4TDM4IDE2SDQ0VjQ4SDM4VjU2SDI2VjQ4SDIwVjE2SDI2TDMyIDhaIiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjMyIiB5PSI2MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1zaXplPSI4Ij5aw4PCrXJoxLFkYTwvdGV4dD4KPC9zdmc+Cg=="
+        },
+        {
+            "id": "potion1",
+            "name": "Sağlık İksiri", 
+            "image": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjMTBiOTgxIi8+CjxwYXRoIGQ9Ik0yNiAxNkgyMFY0OEgyNlY1Mkg0MFY0OEgzNFYxNkgyNloiIGZpbGw9IiNmZmYiLz4KPHA+U2HEn2zEsWsgxLBrc2lyaTwvcD4KPC9zdmc+Cg=="
+        },
+        {
+            "id": "ring1",
+            "name": "Güç Yüzüğü",
+            "image": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjZjU5ZTBiIi8+CjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjE2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNCIgZmlsbD0ibm9uZSIvPgo8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI2IiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjMyIiB5PSI2MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1zaXplPSI4Ij5ZdXp1aw=="
+        }
+    ]
+    return item_images
 
 @app.delete("/api/profile/inventory/{item_id}")
 async def remove_inventory_item(item_id: str, current_user = Depends(verify_token)):
