@@ -602,6 +602,10 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
     setLoading(true);
 
     try {
+      console.log('Sending reply:', { content: replyContent });
+      console.log('Topic ID:', topicData.topic_id);
+      console.log('Token:', token ? 'Present' : 'Missing');
+
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics/${topicData.topic_id}/reply`, {
         method: 'POST',
         headers: {
@@ -611,7 +615,10 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
         body: JSON.stringify({ content: replyContent })
       });
 
+      console.log('Response status:', response.status);
+
       if (response.ok) {
+        console.log('Reply sent successfully');
         setReplyContent('');
         // Refresh topic data
         await refreshTopic();
