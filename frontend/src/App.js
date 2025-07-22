@@ -784,17 +784,20 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic }) => {
 const ProfilePage = () => {
   const [profile, setProfile] = useState(null);
   const [showAddItem, setShowAddItem] = useState(false);
+  const [availableImages, setAvailableImages] = useState([]);
   const [newItem, setNewItem] = useState({
     game_name: '',
     item_name: '',
     description: '',
-    rarity: 'Yaygın'
+    rarity: 'Yaygın',
+    image: null
   });
   const { user, token } = useAuth();
 
   useEffect(() => {
     if (user) {
       loadProfile();
+      loadAvailableImages();
     }
   }, [user]);
 
@@ -812,6 +815,18 @@ const ProfilePage = () => {
     }
   };
 
+  const loadAvailableImages = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/item-images`);
+      if (response.ok) {
+        const images = await response.json();
+        setAvailableImages(images);
+      }
+    } catch (err) {
+      console.error('Images loading error:', err);
+    }
+  };
+
   const handleAddItem = async (e) => {
     e.preventDefault();
     try {
@@ -825,7 +840,7 @@ const ProfilePage = () => {
       });
 
       if (response.ok) {
-        setNewItem({ game_name: '', item_name: '', description: '', rarity: 'Yaygın' });
+        setNewItem({ game_name: '', item_name: '', description: '', rarity: 'Yaygın', image: null });
         setShowAddItem(false);
         loadProfile();
       }
@@ -910,6 +925,17 @@ const ProfilePage = () => {
                     ✕
                   </button>
                 </div>
+                
+                {item.image && (
+                  <div className="mb-3 flex justify-center">
+                    <img 
+                      src={item.image} 
+                      alt={item.item_name}
+                      className="w-16 h-16 object-cover rounded-lg"
+                    />
+                  </div>
+                )}
+                
                 <p className="text-sm text-gray-300 mb-2">{item.game_name}</p>
                 <p className="text-sm text-gray-400 mb-2">{item.description}</p>
                 <span className={`inline-block px-2 py-1 rounded text-xs ${
@@ -927,7 +953,7 @@ const ProfilePage = () => {
 
       {showAddItem && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-2xl p-8 max-w-md w-full mx-4">
+          <div className="bg-gray-800 rounded-2xl p-8 max-w-md w-full mx-4 max-h-screen overflow-y-auto">
             <h3 className="text-2xl font-bold mb-6">Yeni Item Ekle</h3>
             
             <form onSubmit={handleAddItem} className="space-y-4">
@@ -975,6 +1001,30 @@ const ProfilePage = () => {
                   <option value="Nadir">Nadir</option>
                   <option value="Efsanevi">Efsanevi</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Görsel Seçin</label>
+                <div className="grid grid-cols-2 gap-3 max-h-40 overflow-y-auto">
+                  {availableImages.map((image) => (
+                    <div
+                      key={image.id}
+                      className={`p-3 bg-gray-700 rounded-lg cursor-pointer border-2 transition-colors ${
+                        newItem.image === image.image ? 'border-blue-500' : 'border-transparent hover:border-gray-500'
+                      }`}
+                      onClick={() => setNewItem({ ...newItem, image: image.image })}
+                    >
+                      <div className="flex flex-col items-center">
+                        <img 
+                          src={image.image} 
+                          alt={image.name}
+                          className="w-12 h-12 mb-2"
+                        />
+                        <span className="text-xs text-center">{image.name}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="flex justify-end space-x-4">
