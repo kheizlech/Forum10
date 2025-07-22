@@ -584,18 +584,21 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
 };
 
 // Topic Card Component
-const TopicCard = ({ topic }) => {
+const TopicCard = ({ topic, onTopicUpdate }) => {
   const [showReplies, setShowReplies] = useState(false);
   const [replyContent, setReplyContent] = useState('');
   const [loading, setLoading] = useState(false);
+  const [topicData, setTopicData] = useState(topic);
   const { user, token } = useAuth();
 
   const handleReply = async (e) => {
     e.preventDefault();
+    if (!replyContent.trim()) return;
+    
     setLoading(true);
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics/${topic.topic_id}/reply`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics/${topicData.topic_id}/reply`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -606,13 +609,31 @@ const TopicCard = ({ topic }) => {
 
       if (response.ok) {
         setReplyContent('');
-        // Refresh topic to show new reply
-        window.location.reload();
+        // Refresh topic data
+        await refreshTopic();
+        if (onTopicUpdate) onTopicUpdate();
+      } else {
+        const errorData = await response.json();
+        console.error('Reply error:', errorData);
+        alert('Yanıt gönderilirken hata oluştu: ' + (errorData.detail || 'Bilinmeyen hata'));
       }
     } catch (err) {
       console.error('Reply error:', err);
+      alert('Bağlantı hatası oluştu. Lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshTopic = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics/${topicData.topic_id}`);
+      if (response.ok) {
+        const updatedTopic = await response.json();
+        setTopicData(updatedTopic);
+      }
+    } catch (err) {
+      console.error('Topic refresh error:', err);
     }
   };
 
@@ -621,14 +642,14 @@ const TopicCard = ({ topic }) => {
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <span className="px-3 py-1 bg-blue-600 rounded-full text-sm">{topic.subtopic}</span>
-            <span className="text-sm text-gray-400">@{topic.author}</span>
+            <span className="px-3 py-1 bg-blue-600 rounded-full text-sm">{topicData.subtopic}</span>
+            <span className="text-sm text-gray-400">@{topicData.author}</span>
             <span className="text-sm text-gray-400">
-              {new Date(topic.created_at).toLocaleDateString('tr-TR')}
+              {new Date(topicData.created_at).toLocaleDateString('tr-TR')}
             </span>
           </div>
-          <h3 className="text-xl font-semibold mb-2">{topic.title}</h3>
-          <p className="text-gray-300">{topic.content}</p>
+          <h3 className="text-xl font-semibold mb-2">{topicData.title}</h3>
+          <p className="text-gray-300">{topicData.content}</p>
         </div>
       </div>
 
@@ -637,13 +658,13 @@ const TopicCard = ({ topic }) => {
           onClick={() => setShowReplies(!showReplies)}
           className="text-blue-400 hover:text-blue-300 transition-colors"
         >
-          {topic.replies?.length || 0} Yanıt {showReplies ? '▲' : '▼'}
+          {topicData.replies?.length || 0} Yanıt {showReplies ? '▲' : '▼'}
         </button>
       </div>
 
       {showReplies && (
         <div className="mt-4 space-y-4">
-          {topic.replies?.map((reply) => (
+          {topicData.replies?.map((reply) => (
             <div key={reply.reply_id} className="bg-gray-700 rounded-lg p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-sm text-blue-400">@{reply.author}</span>
@@ -667,7 +688,7 @@ const TopicCard = ({ topic }) => {
               />
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !replyContent.trim()}
                 className="mt-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
               >
                 {loading ? 'Gönderiliyor...' : 'Yanıtla'}
