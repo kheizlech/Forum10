@@ -463,14 +463,14 @@ async def get_topic(topic_id: str):
     return topic
 
 @app.post("/api/topics/{topic_id}/reply")
-async def reply_to_topic(topic_id: str, post: Post, current_user = Depends(verify_token)):
+async def reply_to_topic(topic_id: str, reply: Reply, current_user = Depends(verify_token)):
     topic = topics_collection.find_one({"topic_id": topic_id})
     if not topic:
         raise HTTPException(status_code=404, detail="Topic not found")
     
     reply = {
         "reply_id": str(uuid.uuid4()),
-        "content": post.content,
+        "content": reply.content,
         "author": current_user["username"],
         "created_at": datetime.utcnow()
     }
