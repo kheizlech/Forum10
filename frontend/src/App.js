@@ -934,7 +934,7 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
             <label className="block text-sm font-medium mb-2">Kategori</label>
             <select
               value={formData.subtopic}
-              onChange={(e) => setFormData({ ...formData, subtopic: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, subtopic: e.target.value, sub_subtopic: '' })}
               className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
             >
               {subtopics.map((subtopic) => (
@@ -942,6 +942,22 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
               ))}
             </select>
           </div>
+
+          {/* Alt Konu Seçimi */}
+          {subSubtopics.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium mb-2">Alt Kategori</label>
+              <select
+                value={formData.sub_subtopic}
+                onChange={(e) => setFormData({ ...formData, sub_subtopic: e.target.value })}
+                className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
+              >
+                {subSubtopics.map((subSubtopic) => (
+                  <option key={subSubtopic} value={subSubtopic}>{subSubtopic}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium mb-2">Başlık</label>
