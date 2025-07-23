@@ -731,6 +731,9 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
             <span className="px-3 py-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full text-sm font-medium">{topicData.subtopic}</span>
+            {topicData.sub_subtopic && (
+              <span className="px-2 py-1 bg-purple-600 rounded-lg text-xs font-medium">{topicData.sub_subtopic}</span>
+            )}
             <span className="text-sm text-gray-400">@{topicData.author}</span>
             <span className="text-sm text-gray-400">
               {new Date(topicData.created_at).toLocaleDateString('tr-TR')}
