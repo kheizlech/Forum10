@@ -101,12 +101,46 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
 # Initialize demo data
 def init_demo_data():
     if games_collection.count_documents({}) == 0:
+        # Alt konular tanımı
+        sub_subtopics = {
+            "Pazar Alanı": ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"],
+            "Karakter": ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"],
+            "Serverlar": ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"],
+            "Rehberler": ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"],
+            "Duyurular": ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"]
+        }
+        
         games = [
-            {"game_id": "knight_online", "name": "Knight Online", "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]},
-            {"game_id": "rise_online", "name": "Rise Online", "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]},
-            {"game_id": "valorant", "name": "Valorant", "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]},
-            {"game_id": "cs2", "name": "CS2", "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]},
-            {"game_id": "steam", "name": "Steam", "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]}
+            {
+                "game_id": "knight_online", 
+                "name": "Knight Online", 
+                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+                "sub_subtopics": sub_subtopics
+            },
+            {
+                "game_id": "rise_online", 
+                "name": "Rise Online", 
+                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+                "sub_subtopics": sub_subtopics
+            },
+            {
+                "game_id": "valorant", 
+                "name": "Valorant", 
+                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+                "sub_subtopics": sub_subtopics
+            },
+            {
+                "game_id": "cs2", 
+                "name": "CS2", 
+                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+                "sub_subtopics": sub_subtopics
+            },
+            {
+                "game_id": "steam", 
+                "name": "Steam", 
+                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+                "sub_subtopics": sub_subtopics
+            }
         ]
         games_collection.insert_many(games)
         
