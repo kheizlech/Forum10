@@ -856,6 +856,30 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
 
   const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
 
+  // Alt konuları yükle
+  useEffect(() => {
+    if (formData.subtopic && selectedGame) {
+      loadSubSubtopics();
+    }
+  }, [formData.subtopic]);
+
+  const loadSubSubtopics = async () => {
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/subtopics/${formData.subtopic}/sub-subtopics`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setSubSubtopics(data);
+        if (data.length > 0) {
+          setFormData(prev => ({ ...prev, sub_subtopic: data[0] }));
+        }
+      }
+    } catch (err) {
+      console.error('Sub-subtopics loading error:', err);
+    }
+  };
+
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (file && file.type.startsWith('image/')) {
