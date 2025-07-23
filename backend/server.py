@@ -55,6 +55,7 @@ class Topic(BaseModel):
     content: str
     game_id: str
     subtopic: str
+    sub_subtopic: Optional[str] = None  # Alt konu
     image: Optional[str] = None  # Base64 encoded image
 
 class Post(BaseModel):
