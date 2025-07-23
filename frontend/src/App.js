@@ -486,6 +486,8 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
   const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showCreateTopic, setShowCreateTopic] = useState(false);
+  const [selectedSubSubtopic, setSelectedSubSubtopic] = useState(null);
+  const [subSubtopics, setSubSubtopics] = useState([]);
   const { user, token } = useAuth();
 
   const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
