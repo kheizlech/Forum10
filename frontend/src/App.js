@@ -630,6 +630,7 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
       {showCreateTopic && (
         <CreateTopicModal
           gameId={selectedGame?.id}
+          selectedGame={selectedGame}
           onClose={() => setShowCreateTopic(false)}
           onSuccess={loadTopics}
           selectedSubtopic={selectedSubtopic}
