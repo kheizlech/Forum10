@@ -485,6 +485,7 @@ async def create_topic(topic: Topic, current_user = Depends(verify_token)):
         "topic_id": topic_id,
         "game_id": topic.game_id,
         "subtopic": topic.subtopic,
+        "sub_subtopic": topic.sub_subtopic,  # Alt konu desteği
         "title": topic.title,
         "content": topic.content,
         "image": topic.image,  # Add image support
