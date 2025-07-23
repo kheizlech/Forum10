@@ -144,7 +144,7 @@ const Header = ({ setCurrentView, currentView }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <header className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 shadow-2xl border-b border-gray-700">
+    <header className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 shadow-2xl border-b border-gray-700 header-glow sticky top-0 z-50 backdrop-blur-sm">
       <div className="container mx-auto px-4 py-4">
         <div className="flex justify-between items-center">
           {/* Logo Section */}
@@ -152,12 +152,12 @@ const Header = ({ setCurrentView, currentView }) => {
             className="flex items-center space-x-3 cursor-pointer group"
             onClick={() => setCurrentView('home')}
           >
-            <div className="text-4xl animate-pulse">🎮</div>
+            <div className="text-4xl header-logo-pulse group-hover:scale-110 transition-transform duration-300">🎮</div>
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-blue-600 bg-clip-text text-transparent group-hover:from-purple-400 group-hover:to-blue-400 transition-all duration-300">
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-blue-600 bg-clip-text text-transparent group-hover:from-purple-400 group-hover:to-blue-400 transition-all duration-500">
                 Oyun Forumu
               </h1>
-              <p className="text-xs text-gray-400 -mt-1">Türkiye'nin Gaming Topluluğu</p>
+              <p className="text-xs text-gray-400 -mt-1 group-hover:text-gray-300 transition-colors">Türkiye'nin Gaming Topluluğu</p>
             </div>
           </div>
           
@@ -190,8 +190,8 @@ const Header = ({ setCurrentView, currentView }) => {
                 )}
                 
                 {/* User Welcome Section */}
-                <div className="flex items-center space-x-3 px-4 py-2 bg-gradient-to-r from-purple-900/30 to-blue-900/30 rounded-xl border border-purple-500/20">
-                  <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center">
+                <div className="flex items-center space-x-3 px-4 py-2 bg-gradient-to-r from-purple-900/30 to-blue-900/30 rounded-xl border border-purple-500/20 hover:border-purple-400/40 transition-all duration-300 hover:shadow-lg hover:shadow-purple-500/10">
+                  <div className="w-8 h-8 user-avatar-gradient rounded-full flex items-center justify-center shadow-inner">
                     <span className="text-white text-sm font-bold">{user.username[0].toUpperCase()}</span>
                   </div>
                   <div>
@@ -202,7 +202,7 @@ const Header = ({ setCurrentView, currentView }) => {
                 
                 <button
                   onClick={logout}
-                  className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-red-500/25 text-white font-medium"
+                  className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-red-500/25 text-white font-medium nav-button-glow"
                 >
                   🚪 Çıkış
                 </button>
@@ -229,20 +229,20 @@ const Header = ({ setCurrentView, currentView }) => {
 
           {/* Mobile Menu Button */}
           <button
-            className="lg:hidden p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+            className={`lg:hidden p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition-all duration-300 hover:shadow-lg ${isMobileMenuOpen ? 'hamburger-open' : ''}`}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             <div className="w-6 h-6 flex flex-col justify-center space-y-1">
-              <div className={`h-0.5 w-full bg-white transition-all duration-200 ${isMobileMenuOpen ? 'rotate-45 translate-y-1' : ''}`}></div>
-              <div className={`h-0.5 w-full bg-white transition-all duration-200 ${isMobileMenuOpen ? 'opacity-0' : ''}`}></div>
-              <div className={`h-0.5 w-full bg-white transition-all duration-200 ${isMobileMenuOpen ? '-rotate-45 -translate-y-1' : ''}`}></div>
+              <div className="hamburger-line h-0.5 w-full bg-white"></div>
+              <div className="hamburger-line h-0.5 w-full bg-white"></div>
+              <div className="hamburger-line h-0.5 w-full bg-white"></div>
             </div>
           </button>
         </div>
 
         {/* Mobile Navigation Menu */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden mt-4 py-4 border-t border-gray-700">
+          <div className="lg:hidden mt-4 py-4 border-t border-gray-700 mobile-menu-slide">
             <div className="space-y-2">
               <MobileNavButton 
                 onClick={() => { setCurrentView('home'); setIsMobileMenuOpen(false); }}
@@ -269,13 +269,13 @@ const Header = ({ setCurrentView, currentView }) => {
                     />
                   )}
                   
-                  <div className="px-4 py-3 bg-gradient-to-r from-purple-900/20 to-blue-900/20 rounded-lg mx-2 border border-purple-500/20">
+                  <div className="px-4 py-3 bg-gradient-to-r from-purple-900/20 to-blue-900/20 rounded-lg mx-2 border border-purple-500/20 hover:border-purple-400/30 transition-all duration-300">
                     <p className="text-sm text-white">Hoş geldin, <span className="font-semibold text-purple-300">{user.username}</span>!</p>
                   </div>
                   
                   <button
                     onClick={() => { logout(); setIsMobileMenuOpen(false); }}
-                    className="w-full text-left px-4 py-3 mx-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-lg transition-all duration-200 text-white font-medium"
+                    className="w-full text-left px-4 py-3 mx-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-lg transition-all duration-200 text-white font-medium nav-button-glow"
                   >
                     🚪 Çıkış
                   </button>
