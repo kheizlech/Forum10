@@ -492,11 +492,35 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
 
   const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
 
+  // Alt konuları yükle
+  useEffect(() => {
+    if (selectedGame && selectedSubtopic) {
+      loadSubSubtopics();
+    } else {
+      setSubSubtopics([]);
+      setSelectedSubSubtopic(null);
+    }
+  }, [selectedGame, selectedSubtopic]);
+
   useEffect(() => {
     if (selectedGame) {
       loadTopics();
     }
-  }, [selectedGame, selectedSubtopic]);
+  }, [selectedGame, selectedSubtopic, selectedSubSubtopic]);
+
+  const loadSubSubtopics = async () => {
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/subtopics/${selectedSubtopic}/sub-subtopics`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setSubSubtopics(data);
+      }
+    } catch (err) {
+      console.error('Sub-subtopics loading error:', err);
+    }
+  };
 
   const loadTopics = async () => {
     setLoading(true);
