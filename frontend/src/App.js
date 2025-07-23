@@ -841,15 +841,17 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
 };
 
 // Create Topic Modal
-const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic }) => {
+const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, selectedGame }) => {
   const [formData, setFormData] = useState({
     title: '',
     content: '',
-    subtopic: selectedSubtopic || 'Genel',
+    subtopic: selectedSubtopic || 'Pazar Alanı',
+    sub_subtopic: '',
     image: null
   });
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [subSubtopics, setSubSubtopics] = useState([]);
   const { token } = useAuth();
 
   const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
