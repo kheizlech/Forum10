@@ -525,9 +525,19 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
   const loadTopics = async () => {
     setLoading(true);
     try {
-      const url = selectedSubtopic 
-        ? `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/topics?subtopic=${selectedSubtopic}`
-        : `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/topics`;
+      let url = `${process.env.REACT_APP_BACKEND_URL}/api/games/${selectedGame.id}/topics`;
+      const params = new URLSearchParams();
+      
+      if (selectedSubtopic) {
+        params.append('subtopic', selectedSubtopic);
+      }
+      if (selectedSubSubtopic) {
+        params.append('sub_subtopic', selectedSubSubtopic);
+      }
+      
+      if (params.toString()) {
+        url += '?' + params.toString();
+      }
       
       const response = await fetch(url);
       if (response.ok) {
