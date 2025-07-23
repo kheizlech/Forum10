@@ -467,10 +467,12 @@ async def get_games():
     return games
 
 @app.get("/api/games/{game_id}/topics")
-async def get_game_topics(game_id: str, subtopic: Optional[str] = None):
+async def get_game_topics(game_id: str, subtopic: Optional[str] = None, sub_subtopic: Optional[str] = None):
     query = {"game_id": game_id}
     if subtopic:
         query["subtopic"] = subtopic
+    if sub_subtopic:
+        query["sub_subtopic"] = sub_subtopic
     
     topics = list(topics_collection.find(query, {"_id": 0}).sort("created_at", -1))
     return topics
