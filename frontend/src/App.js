@@ -41,6 +41,67 @@ const AuthProvider = ({ children }) => {
 
 const useAuth = () => useContext(AuthContext);
 
+// Navigation Button Component
+const NavButton = ({ onClick, isActive, icon, text, variant = 'default' }) => {
+  const getButtonStyles = () => {
+    const baseStyles = "px-4 py-2 rounded-lg transition-all duration-200 transform hover:scale-105 font-medium flex items-center space-x-2";
+    
+    if (variant === 'admin') {
+      return `${baseStyles} ${
+        isActive 
+          ? 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-lg shadow-red-500/25' 
+          : 'bg-gray-700/50 hover:bg-gradient-to-r hover:from-red-600/80 hover:to-red-700/80 text-gray-300 hover:text-white'
+      }`;
+    }
+    
+    if (variant === 'login') {
+      return `${baseStyles} ${
+        isActive 
+          ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-500/25' 
+          : 'bg-gray-700/50 hover:bg-gradient-to-r hover:from-blue-600/80 hover:to-blue-700/80 text-gray-300 hover:text-white'
+      }`;
+    }
+    
+    if (variant === 'register') {
+      return `${baseStyles} ${
+        isActive 
+          ? 'bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg shadow-green-500/25' 
+          : 'bg-gray-700/50 hover:bg-gradient-to-r hover:from-green-600/80 hover:to-green-700/80 text-gray-300 hover:text-white'
+      }`;
+    }
+    
+    return `${baseStyles} ${
+      isActive 
+        ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/25' 
+        : 'bg-gray-700/50 hover:bg-gradient-to-r hover:from-purple-600/80 hover:to-blue-600/80 text-gray-300 hover:text-white'
+    }`;
+  };
+
+  return (
+    <button onClick={onClick} className={getButtonStyles()}>
+      <span>{icon}</span>
+      <span>{text}</span>
+    </button>
+  );
+};
+
+// Mobile Navigation Button Component
+const MobileNavButton = ({ onClick, isActive, icon, text }) => {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full text-left px-4 py-3 mx-2 rounded-lg transition-all duration-200 font-medium flex items-center space-x-3 ${
+        isActive 
+          ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg' 
+          : 'bg-gray-700/30 hover:bg-gray-600/50 text-gray-300 hover:text-white'
+      }`}
+    >
+      <span className="text-lg">{icon}</span>
+      <span>{text}</span>
+    </button>
+  );
+};
+
 // Main App Component
 function App() {
   const [currentView, setCurrentView] = useState('home');
