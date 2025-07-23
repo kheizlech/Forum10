@@ -466,6 +466,15 @@ async def get_games():
     games = list(games_collection.find({}, {"_id": 0}))
     return games
 
+# Alt konuları getiren yeni endpoint
+@app.get("/api/games/{game_id}/subtopics/{subtopic}/sub-subtopics")
+async def get_sub_subtopics(game_id: str, subtopic: str):
+    game = games_collection.find_one({"game_id": game_id}, {"_id": 0})
+    if not game or "sub_subtopics" not in game:
+        return []
+    
+    return game["sub_subtopics"].get(subtopic, [])
+
 @app.get("/api/games/{game_id}/topics")
 async def get_game_topics(game_id: str, subtopic: Optional[str] = None, sub_subtopic: Optional[str] = None):
     query = {"game_id": game_id}
