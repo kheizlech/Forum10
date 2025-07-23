@@ -1443,7 +1443,7 @@ const AdminPage = () => {
                   <div>
                     <h4 className="font-semibold">{topic.title}</h4>
                     <p className="text-sm text-gray-300">
-                      {topic.subtopic} • {topic.author} • {new Date(topic.created_at).toLocaleDateString('tr-TR')}
+                      {topic.subtopic}{topic.sub_subtopic ? ` > ${topic.sub_subtopic}` : ''} • {topic.author} • {new Date(topic.created_at).toLocaleDateString('tr-TR')}
                     </p>
                   </div>
                   <button
