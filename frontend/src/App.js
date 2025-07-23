@@ -80,76 +80,164 @@ function App() {
 // Header Component
 const Header = ({ setCurrentView, currentView }) => {
   const { user, logout } = useAuth();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <header className="bg-gray-800 shadow-lg">
-      <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-        <h1 
-          className="text-3xl font-bold text-blue-400 cursor-pointer hover:text-blue-300 transition-colors"
-          onClick={() => setCurrentView('home')}
-        >
-          🎮 Oyun Forumu
-        </h1>
-        
-        <nav className="flex items-center space-x-4">
-          <button
+    <header className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 shadow-2xl border-b border-gray-700">
+      <div className="container mx-auto px-4 py-4">
+        <div className="flex justify-between items-center">
+          {/* Logo Section */}
+          <div 
+            className="flex items-center space-x-3 cursor-pointer group"
             onClick={() => setCurrentView('home')}
-            className={`px-4 py-2 rounded-lg transition-colors ${
-              currentView === 'home' ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
-            }`}
           >
-            Ana Sayfa
-          </button>
+            <div className="text-4xl animate-pulse">🎮</div>
+            <div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-blue-600 bg-clip-text text-transparent group-hover:from-purple-400 group-hover:to-blue-400 transition-all duration-300">
+                Oyun Forumu
+              </h1>
+              <p className="text-xs text-gray-400 -mt-1">Türkiye'nin Gaming Topluluğu</p>
+            </div>
+          </div>
           
-          {user ? (
-            <>
-              <button
-                onClick={() => setCurrentView('profile')}
-                className={`px-4 py-2 rounded-lg transition-colors ${
-                  currentView === 'profile' ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
-                }`}
-              >
-                Profil
-              </button>
-              {user.role === 'admin' && (
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center space-x-6">
+            <NavButton 
+              onClick={() => setCurrentView('home')}
+              isActive={currentView === 'home'}
+              icon="🏠"
+              text="Ana Sayfa"
+            />
+            
+            {user ? (
+              <div className="flex items-center space-x-4">
+                <NavButton 
+                  onClick={() => setCurrentView('profile')}
+                  isActive={currentView === 'profile'}
+                  icon="👤"
+                  text="Profil"
+                />
+                
+                {user.role === 'admin' && (
+                  <NavButton 
+                    onClick={() => setCurrentView('admin')}
+                    isActive={currentView === 'admin'}
+                    icon="⚙️"
+                    text="Admin Panel"
+                    variant="admin"
+                  />
+                )}
+                
+                {/* User Welcome Section */}
+                <div className="flex items-center space-x-3 px-4 py-2 bg-gradient-to-r from-purple-900/30 to-blue-900/30 rounded-xl border border-purple-500/20">
+                  <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center">
+                    <span className="text-white text-sm font-bold">{user.username[0].toUpperCase()}</span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white">Hoş geldin!</p>
+                    <p className="text-xs text-purple-300">{user.username}</p>
+                  </div>
+                </div>
+                
                 <button
-                  onClick={() => setCurrentView('admin')}
-                  className={`px-4 py-2 rounded-lg transition-colors ${
-                    currentView === 'admin' ? 'bg-red-600' : 'bg-red-700 hover:bg-red-600'
-                  }`}
+                  onClick={logout}
+                  className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-red-500/25 text-white font-medium"
                 >
-                  Admin Panel
+                  🚪 Çıkış
                 </button>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-3">
+                <NavButton 
+                  onClick={() => setCurrentView('login')}
+                  isActive={currentView === 'login'}
+                  icon="🔑"
+                  text="Giriş"
+                  variant="login"
+                />
+                <NavButton 
+                  onClick={() => setCurrentView('register')}
+                  isActive={currentView === 'register'}
+                  icon="📝"
+                  text="Kayıt Ol"
+                  variant="register"
+                />
+              </div>
+            )}
+          </nav>
+
+          {/* Mobile Menu Button */}
+          <button
+            className="lg:hidden p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          >
+            <div className="w-6 h-6 flex flex-col justify-center space-y-1">
+              <div className={`h-0.5 w-full bg-white transition-all duration-200 ${isMobileMenuOpen ? 'rotate-45 translate-y-1' : ''}`}></div>
+              <div className={`h-0.5 w-full bg-white transition-all duration-200 ${isMobileMenuOpen ? 'opacity-0' : ''}`}></div>
+              <div className={`h-0.5 w-full bg-white transition-all duration-200 ${isMobileMenuOpen ? '-rotate-45 -translate-y-1' : ''}`}></div>
+            </div>
+          </button>
+        </div>
+
+        {/* Mobile Navigation Menu */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden mt-4 py-4 border-t border-gray-700">
+            <div className="space-y-2">
+              <MobileNavButton 
+                onClick={() => { setCurrentView('home'); setIsMobileMenuOpen(false); }}
+                isActive={currentView === 'home'}
+                icon="🏠"
+                text="Ana Sayfa"
+              />
+              
+              {user ? (
+                <>
+                  <MobileNavButton 
+                    onClick={() => { setCurrentView('profile'); setIsMobileMenuOpen(false); }}
+                    isActive={currentView === 'profile'}
+                    icon="👤"
+                    text="Profil"
+                  />
+                  
+                  {user.role === 'admin' && (
+                    <MobileNavButton 
+                      onClick={() => { setCurrentView('admin'); setIsMobileMenuOpen(false); }}
+                      isActive={currentView === 'admin'}
+                      icon="⚙️"
+                      text="Admin Panel"
+                    />
+                  )}
+                  
+                  <div className="px-4 py-3 bg-gradient-to-r from-purple-900/20 to-blue-900/20 rounded-lg mx-2 border border-purple-500/20">
+                    <p className="text-sm text-white">Hoş geldin, <span className="font-semibold text-purple-300">{user.username}</span>!</p>
+                  </div>
+                  
+                  <button
+                    onClick={() => { logout(); setIsMobileMenuOpen(false); }}
+                    className="w-full text-left px-4 py-3 mx-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-lg transition-all duration-200 text-white font-medium"
+                  >
+                    🚪 Çıkış
+                  </button>
+                </>
+              ) : (
+                <>
+                  <MobileNavButton 
+                    onClick={() => { setCurrentView('login'); setIsMobileMenuOpen(false); }}
+                    isActive={currentView === 'login'}
+                    icon="🔑"
+                    text="Giriş"
+                  />
+                  <MobileNavButton 
+                    onClick={() => { setCurrentView('register'); setIsMobileMenuOpen(false); }}
+                    isActive={currentView === 'register'}
+                    icon="📝"
+                    text="Kayıt Ol"
+                  />
+                </>
               )}
-              <span className="text-gray-300">Hoş geldin, {user.username}!</span>
-              <button
-                onClick={logout}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
-              >
-                Çıkış
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => setCurrentView('login')}
-                className={`px-4 py-2 rounded-lg transition-colors ${
-                  currentView === 'login' ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
-                }`}
-              >
-                Giriş
-              </button>
-              <button
-                onClick={() => setCurrentView('register')}
-                className={`px-4 py-2 rounded-lg transition-colors ${
-                  currentView === 'register' ? 'bg-green-600' : 'bg-green-700 hover:bg-green-600'
-                }`}
-              >
-                Kayıt Ol
-              </button>
-            </>
-          )}
-        </nav>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
