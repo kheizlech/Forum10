@@ -100,328 +100,331 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
 
 # Initialize demo data
 def init_demo_data():
-    if games_collection.count_documents({}) == 0:
-        # Alt konular tanımı
-        sub_subtopics = {
-            "Pazar Alanı": ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"],
-            "Karakter": ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"],
-            "Serverlar": ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"],
-            "Rehberler": ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"],
-            "Duyurular": ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"]
+    # Veritabanını temizle ve yeniden oluştur
+    games_collection.delete_many({})
+    topics_collection.delete_many({})
+    
+    # Alt konular tanımı
+    sub_subtopics = {
+        "Pazar Alanı": ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"],
+        "Karakter": ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"],
+        "Serverlar": ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"],
+        "Rehberler": ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"],
+        "Duyurular": ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"]
+    }
+    
+    games = [
+        {
+            "game_id": "knight_online", 
+            "name": "Knight Online", 
+            "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+            "sub_subtopics": sub_subtopics
+        },
+        {
+            "game_id": "rise_online", 
+            "name": "Rise Online", 
+            "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+            "sub_subtopics": sub_subtopics
+        },
+        {
+            "game_id": "valorant", 
+            "name": "Valorant", 
+            "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+            "sub_subtopics": sub_subtopics
+        },
+        {
+            "game_id": "cs2", 
+            "name": "CS2", 
+            "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+            "sub_subtopics": sub_subtopics
+        },
+        {
+            "game_id": "steam", 
+            "name": "Steam", 
+            "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+            "sub_subtopics": sub_subtopics
         }
+    ]
+    games_collection.insert_many(games)
+    
+    # Enhanced demo topics - 5 topics per game
+    demo_topics = [
+        # Knight Online Topics
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "knight_online",
+            "subtopic": "Pazar Alanı",
+            "sub_subtopic": "Silah Satışı",
+            "title": "Efsanevi Kılıç Satılık - +15 Excalibur",
+            "content": "Nadir bulunan +15 Excalibur satılık. Mükemmel stats ve güçlendirme. İlgilenenler mesaj atsın. Ciddi alıcılar için indirim.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": [
+                {
+                    "reply_id": str(uuid.uuid4()),
+                    "content": "Fiyat ne kadar? Serverım Cypher.",
+                    "author": "KnightMaster",
+                    "created_at": datetime.utcnow()
+                }
+            ]
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "knight_online",
+            "subtopic": "Karakter",
+            "sub_subtopic": "Class Karşılaştırma",
+            "title": "Warrior vs Rogue - Hangisi Daha Güçlü?",
+            "content": "PvP'de hangi class daha avantajlı? Deneyimlerinizi paylaşalım. Ben warrior oynuyorum ama rogue'lar çok hızlı.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "knight_online",
+            "subtopic": "Serverlar",
+            "sub_subtopic": "Server Karşılaştırma",
+            "title": "En Aktif Server Hangisi? 2024 Güncel",
+            "content": "Yeni başlayacağım, hangi serverde daha çok Türk oyuncu var? Cypher, Degon, Pathos hangisi önerirsiniz?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "knight_online",
+            "subtopic": "Rehberler",
+            "sub_subtopic": "Başlangıç Rehberi",
+            "title": "Yeni Başlayanlar İçin KO Rehberi",
+            "content": "Knight Online'a yeni başlayanlar için temel ipuçları. Hangi class seçmeli, nasıl level kasılır, itemler nasıl güçlendirilir.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "knight_online",
+            "subtopic": "Duyurular",
+            "title": "Yeni Güncelleme - Pet Sistemi Geldi!",
+            "content": "Knight Online'a yeni pet sistemi eklendi. Artık savaşta size yardımcı olacak evcil hayvanlar edinebilirsiniz!",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
         
-        games = [
-            {
-                "game_id": "knight_online", 
-                "name": "Knight Online", 
-                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
-                "sub_subtopics": sub_subtopics
-            },
-            {
-                "game_id": "rise_online", 
-                "name": "Rise Online", 
-                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
-                "sub_subtopics": sub_subtopics
-            },
-            {
-                "game_id": "valorant", 
-                "name": "Valorant", 
-                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
-                "sub_subtopics": sub_subtopics
-            },
-            {
-                "game_id": "cs2", 
-                "name": "CS2", 
-                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
-                "sub_subtopics": sub_subtopics
-            },
-            {
-                "game_id": "steam", 
-                "name": "Steam", 
-                "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
-                "sub_subtopics": sub_subtopics
-            }
-        ]
-        games_collection.insert_many(games)
+        # Rise Online Topics
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "rise_online",
+            "subtopic": "Pazar Alanı",
+            "title": "Ejderha Zırhı Set Takımı Satılık",
+            "content": "Tam set ejderha zırhı satılık. Tüm parçalar +12. Ateş direnci yüksek. ROL ile değişim de olur.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "rise_online",
+            "subtopic": "Karakter",
+            "title": "Büyücü Skill Build Önerisi",
+            "content": "80 level büyücü için en iyi skill dağılımı nedir? Ateş mi buz mu daha güçlü? Tavsiyelerinizi bekliyorum.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "rise_online",
+            "subtopic": "Serverlar",
+            "title": "Türkiye Serverları Durumu",
+            "content": "Hangi serverde oynuyorsunuz? Population nasıl? Yeni server açılacak mı diye bir bilginiz var mı?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "rise_online",
+            "subtopic": "Rehberler",
+            "title": "Para Kazanma Yolları - ROL Farming",
+            "content": "Rise Online'da hızlı para kazanmanın yolları. Hangi moblar daha karlı? Craft mi farming mi?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "rise_online",
+            "subtopic": "Duyurular",
+            "title": "Büyük Etkinlik - Çifte EXP Haftası",
+            "content": "Bu hafta tüm serverlar için çifte deneyim etkinliği! Ayrıca özel dungeon'lar açık. Kaçırmayın!",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
         
-        # Enhanced demo topics - 5 topics per game
-        demo_topics = [
-            # Knight Online Topics
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "knight_online",
-                "subtopic": "Pazar Alanı",
-                "sub_subtopic": "Silah Satışı",
-                "title": "Efsanevi Kılıç Satılık - +15 Excalibur",
-                "content": "Nadir bulunan +15 Excalibur satılık. Mükemmel stats ve güçlendirme. İlgilenenler mesaj atsın. Ciddi alıcılar için indirim.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": [
-                    {
-                        "reply_id": str(uuid.uuid4()),
-                        "content": "Fiyat ne kadar? Serverım Cypher.",
-                        "author": "KnightMaster",
-                        "created_at": datetime.utcnow()
-                    }
-                ]
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "knight_online",
-                "subtopic": "Karakter",
-                "sub_subtopic": "Class Karşılaştırma",
-                "title": "Warrior vs Rogue - Hangisi Daha Güçlü?",
-                "content": "PvP'de hangi class daha avantajlı? Deneyimlerinizi paylaşalım. Ben warrior oynuyorum ama rogue'lar çok hızlı.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "knight_online",
-                "subtopic": "Serverlar",
-                "sub_subtopic": "Server Karşılaştırma",
-                "title": "En Aktif Server Hangisi? 2024 Güncel",
-                "content": "Yeni başlayacağım, hangi serverde daha çok Türk oyuncu var? Cypher, Degon, Pathos hangisi önerirsiniz?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "knight_online",
-                "subtopic": "Rehberler",
-                "sub_subtopic": "Başlangıç Rehberi",
-                "title": "Yeni Başlayanlar İçin KO Rehberi",
-                "content": "Knight Online'a yeni başlayanlar için temel ipuçları. Hangi class seçmeli, nasıl level kasılır, itemler nasıl güçlendirilir.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "knight_online",
-                "subtopic": "Duyurular",
-                "title": "Yeni Güncelleme - Pet Sistemi Geldi!",
-                "content": "Knight Online'a yeni pet sistemi eklendi. Artık savaşta size yardımcı olacak evcil hayvanlar edinebilirsiniz!",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            
-            # Rise Online Topics
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "rise_online",
-                "subtopic": "Pazar Alanı",
-                "title": "Ejderha Zırhı Set Takımı Satılık",
-                "content": "Tam set ejderha zırhı satılık. Tüm parçalar +12. Ateş direnci yüksek. ROL ile değişim de olur.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "rise_online",
-                "subtopic": "Karakter",
-                "title": "Büyücü Skill Build Önerisi",
-                "content": "80 level büyücü için en iyi skill dağılımı nedir? Ateş mi buz mu daha güçlü? Tavsiyelerinizi bekliyorum.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "rise_online",
-                "subtopic": "Serverlar",
-                "title": "Türkiye Serverları Durumu",
-                "content": "Hangi serverde oynuyorsunuz? Population nasıl? Yeni server açılacak mı diye bir bilginiz var mı?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "rise_online",
-                "subtopic": "Rehberler",
-                "title": "Para Kazanma Yolları - ROL Farming",
-                "content": "Rise Online'da hızlı para kazanmanın yolları. Hangi moblar daha karlı? Craft mi farming mi?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "rise_online",
-                "subtopic": "Duyurular",
-                "title": "Büyük Etkinlik - Çifte EXP Haftası",
-                "content": "Bu hafta tüm serverlar için çifte deneyim etkinliği! Ayrıca özel dungeon'lar açık. Kaçırmayın!",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            
-            # Valorant Topics
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "valorant",
-                "subtopic": "Pazar Alanı",
-                "title": "Elderflame Vandal Skin Satılık",
-                "content": "Elderflame Vandal skin satılık hesap. Tüm animasyonlar mevcut. Güvenilir satıcı, referanslarım var.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "valorant",
-                "subtopic": "Karakter",
-                "title": "En İyi Agent Seçimi - 2024 Meta",
-                "content": "Ranked oyunlar için hangi agent'lar meta? Jett mi Reyna mı? Controller olarak Omen mi Viper mi daha iyi?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "valorant",
-                "subtopic": "Serverlar",
-                "title": "Ping Sorunu - İstanbul Server",
-                "content": "İstanbul serverında ping yükselmeleri var mı sizde de? Almanya serverı daha stabil gibi. Deneyimleriniz nedir?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "valorant",
-                "subtopic": "Rehberler",
-                "title": "Aim Geliştirme Teknikleri",
-                "content": "Valorant'ta aim nasıl geliştirilir? Hangi aim trainer'lar önerirsiniz? Sens ayarları nasıl olmalı?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "valorant",
-                "subtopic": "Duyurular",
-                "title": "Yeni Episode 8 Çıktı - Yenilikler",
-                "content": "Valorant Episode 8 ile gelen yenilikler: Yeni harita, agent değişiklikleri ve skin koleksiyonu!",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            
-            # CS2 Topics
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "cs2",
-                "subtopic": "Pazar Alanı",
-                "title": "AK-47 Redline Skin Takası",
-                "content": "AK-47 Redline (Field-Tested) takası için önerilerinizi bekliyorum. AWP Dragon Lore ile değişim olur mu?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "cs2",
-                "subtopic": "Karakter",
-                "title": "CS2'de En İyi Crosshair Ayarları",
-                "content": "Counter-Strike 2'de optimal crosshair ayarları neler? Pro oyuncuların ayarlarını paylaşalım.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "cs2",
-                "subtopic": "Serverlar",
-                "title": "Türk Serverları ve Ping Optimizasyonu",
-                "content": "CS2 Türk serverları nasıl? Faceit mi MM mi daha iyi? Ping optimize etmek için tavsiyeler.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "cs2",
-                "subtopic": "Rehberler",
-                "title": "Smoke Atmayı Öğrenin - Mirage Rehberi",
-                "content": "Mirage haritasında kritik smoke pozisyonları. A site ve B site için temel smoke atışları.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "cs2",
-                "subtopic": "Duyurular",
-                "title": "Yeni Güncelleme - Anti-Cheat İyileştirme",
-                "content": "CS2 yeni güncellemesi ile VAC sistemi güçlendirildi. Cheater'lara karşı daha etkili koruma!",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            
-            # Steam Topics
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "steam",
-                "subtopic": "Pazar Alanı",
-                "title": "Steam Wallet Kodu Satılık - %10 İndirim",
-                "content": "50 TL Steam cüzdan kodu satılık. Güvenilir satışlar, anında teslimat. PayPal ve havale kabul edilir.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "steam",
-                "subtopic": "Karakter",
-                "title": "Steam Profil Seviyesi Nasıl Yükseltilir?",
-                "content": "Steam level'ı artırmanın faydaları neler? Badge craft etmek mi kartları satmak mı daha karlı?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "steam",
-                "subtopic": "Serverlar",
-                "title": "Steam Türkiye Fiyat Politikası",
-                "content": "Steam'in Türkiye'deki fiyat ayarlamaları hakkında ne düşünüyorsunuz? Regional pricing adil mi?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "steam",
-                "subtopic": "Rehberler",
-                "title": "Kış İndirimleri İçin Tavsiyeler",
-                "content": "Steam kış indirimlerinde hangi oyunları almalı? En iyi fırsat hangi oyunlarda? Wishlist nasıl optimize edilir?",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            },
-            {
-                "topic_id": str(uuid.uuid4()),
-                "game_id": "steam",
-                "subtopic": "Duyurular",
-                "title": "Steam Deck Türkiye'ye Geliyor!",
-                "content": "Steam Deck resmi olarak Türkiye'de satışa çıkacak! Ön sipariş tarihleri ve fiyat bilgileri.",
-                "author": "admin",
-                "created_at": datetime.utcnow(),
-                "replies": []
-            }
-        ]
+        # Valorant Topics
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "valorant",
+            "subtopic": "Pazar Alanı",
+            "title": "Elderflame Vandal Skin Satılık",
+            "content": "Elderflame Vandal skin satılık hesap. Tüm animasyonlar mevcut. Güvenilir satıcı, referanslarım var.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "valorant",
+            "subtopic": "Karakter",
+            "title": "En İyi Agent Seçimi - 2024 Meta",
+            "content": "Ranked oyunlar için hangi agent'lar meta? Jett mi Reyna mı? Controller olarak Omen mi Viper mi daha iyi?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "valorant",
+            "subtopic": "Serverlar",
+            "title": "Ping Sorunu - İstanbul Server",
+            "content": "İstanbul serverında ping yükselmeleri var mı sizde de? Almanya serverı daha stabil gibi. Deneyimleriniz nedir?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "valorant",
+            "subtopic": "Rehberler",
+            "title": "Aim Geliştirme Teknikleri",
+            "content": "Valorant'ta aim nasıl geliştirilir? Hangi aim trainer'lar önerirsiniz? Sens ayarları nasıl olmalı?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "valorant",
+            "subtopic": "Duyurular",
+            "title": "Yeni Episode 8 Çıktı - Yenilikler",
+            "content": "Valorant Episode 8 ile gelen yenilikler: Yeni harita, agent değişiklikleri ve skin koleksiyonu!",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
         
-        # Clear existing topics and insert new ones
-        topics_collection.delete_many({})
-        for topic in demo_topics:
-            topics_collection.insert_one(topic)
+        # CS2 Topics
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "cs2",
+            "subtopic": "Pazar Alanı",
+            "title": "AK-47 Redline Skin Takası",
+            "content": "AK-47 Redline (Field-Tested) takası için önerilerinizi bekliyorum. AWP Dragon Lore ile değişim olur mu?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "cs2",
+            "subtopic": "Karakter",
+            "title": "CS2'de En İyi Crosshair Ayarları",
+            "content": "Counter-Strike 2'de optimal crosshair ayarları neler? Pro oyuncuların ayarlarını paylaşalım.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "cs2",
+            "subtopic": "Serverlar",
+            "title": "Türk Serverları ve Ping Optimizasyonu",
+            "content": "CS2 Türk serverları nasıl? Faceit mi MM mi daha iyi? Ping optimize etmek için tavsiyeler.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "cs2",
+            "subtopic": "Rehberler",
+            "title": "Smoke Atmayı Öğrenin - Mirage Rehberi",
+            "content": "Mirage haritasında kritik smoke pozisyonları. A site ve B site için temel smoke atışları.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "cs2",
+            "subtopic": "Duyurular",
+            "title": "Yeni Güncelleme - Anti-Cheat İyileştirme",
+            "content": "CS2 yeni güncellemesi ile VAC sistemi güçlendirildi. Cheater'lara karşı daha etkili koruma!",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        
+        # Steam Topics
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "steam",
+            "subtopic": "Pazar Alanı",
+            "title": "Steam Wallet Kodu Satılık - %10 İndirim",
+            "content": "50 TL Steam cüzdan kodu satılık. Güvenilir satışlar, anında teslimat. PayPal ve havale kabul edilir.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "steam",
+            "subtopic": "Karakter",
+            "title": "Steam Profil Seviyesi Nasıl Yükseltilir?",
+            "content": "Steam level'ı artırmanın faydaları neler? Badge craft etmek mi kartları satmak mı daha karlı?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "steam",
+            "subtopic": "Serverlar",
+            "title": "Steam Türkiye Fiyat Politikası",
+            "content": "Steam'in Türkiye'deki fiyat ayarlamaları hakkında ne düşünüyorsunuz? Regional pricing adil mi?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "steam",
+            "subtopic": "Rehberler",
+            "title": "Kış İndirimleri İçin Tavsiyeler",
+            "content": "Steam kış indirimlerinde hangi oyunları almalı? En iyi fırsat hangi oyunlarda? Wishlist nasıl optimize edilir?",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        },
+        {
+            "topic_id": str(uuid.uuid4()),
+            "game_id": "steam",
+            "subtopic": "Duyurular",
+            "title": "Steam Deck Türkiye'ye Geliyor!",
+            "content": "Steam Deck resmi olarak Türkiye'de satışa çıkacak! Ön sipariş tarihleri ve fiyat bilgileri.",
+            "author": "admin",
+            "created_at": datetime.utcnow(),
+            "replies": []
+        }
+    ]
+    
+    # Clear existing topics and insert new ones
+    topics_collection.delete_many({})
+    for topic in demo_topics:
+        topics_collection.insert_one(topic)
 
 # Auth routes
 @app.post("/api/auth/register")
