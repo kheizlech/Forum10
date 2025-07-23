@@ -568,7 +568,10 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
 
         <div className="flex flex-wrap gap-3 mb-6">
           <button
-            onClick={() => setSelectedSubtopic(null)}
+            onClick={() => {
+              setSelectedSubtopic(null);
+              setSelectedSubSubtopic(null);
+            }}
             className={`px-4 py-2 rounded-lg transition-colors ${
               !selectedSubtopic ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
             }`}
@@ -578,7 +581,10 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
           {subtopics.map((subtopic) => (
             <button
               key={subtopic}
-              onClick={() => setSelectedSubtopic(subtopic)}
+              onClick={() => {
+                setSelectedSubtopic(subtopic);
+                setSelectedSubSubtopic(null);
+              }}
               className={`px-4 py-2 rounded-lg transition-colors ${
                 selectedSubtopic === subtopic ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
               }`}
@@ -587,6 +593,38 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
             </button>
           ))}
         </div>
+
+        {/* Alt Konular */}
+        {selectedSubtopic && subSubtopics.length > 0 && (
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold mb-3 text-gray-300">
+              {selectedSubtopic} Alt Konuları:
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setSelectedSubSubtopic(null)}
+                className={`px-3 py-1 text-sm rounded-lg transition-colors ${
+                  !selectedSubSubtopic ? 'bg-purple-600 text-white' : 'bg-gray-600 hover:bg-gray-500 text-gray-300'
+                }`}
+              >
+                Tümü
+              </button>
+              {subSubtopics.map((subSubtopic) => (
+                <button
+                  key={subSubtopic}
+                  onClick={() => setSelectedSubSubtopic(subSubtopic)}
+                  className={`px-3 py-1 text-sm rounded-lg transition-colors ${
+                    selectedSubSubtopic === subSubtopic 
+                      ? 'bg-purple-600 text-white' 
+                      : 'bg-gray-600 hover:bg-gray-500 text-gray-300'
+                  }`}
+                >
+                  {subSubtopic}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {showCreateTopic && (
