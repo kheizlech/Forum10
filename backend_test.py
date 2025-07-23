@@ -851,9 +851,369 @@ def test_admin_panel_backend():
             status_code = response.status_code if response else "No response"
             print_result("Admin Delete Topic", False, f"Status: {status_code}")
 
+def test_sub_subtopic_data_structure():
+    """Test Sub-subtopic Data Structure in MongoDB Games Collection"""
+    print_test_header("Sub-subtopic Data Structure Testing")
+    
+    # Expected sub-subtopics structure
+    expected_sub_subtopics = {
+        "Pazar Alanı": ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"],
+        "Karakter": ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"],
+        "Serverlar": ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"],
+        "Rehberler": ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"],
+        "Duyurular": ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"]
+    }
+    
+    print("\n1. Testing Games Collection Sub-subtopics Structure...")
+    response = make_request("GET", "/games")
+    if response and response.status_code == 200:
+        games = response.json()
+        print_result("Games Collection Access", True, f"Found {len(games)} games")
+        
+        # Test each game has sub_subtopics structure
+        for game in games:
+            game_name = game.get("name", "Unknown")
+            if "sub_subtopics" in game:
+                sub_subtopics = game["sub_subtopics"]
+                print_result(f"{game_name} - Has sub_subtopics", True, "Sub-subtopics structure present")
+                
+                # Verify all main subtopics are present
+                for main_subtopic in expected_sub_subtopics.keys():
+                    if main_subtopic in sub_subtopics:
+                        actual_sub_list = sub_subtopics[main_subtopic]
+                        expected_sub_list = expected_sub_subtopics[main_subtopic]
+                        
+                        # Check if all expected sub-subtopics are present
+                        all_present = all(sub in actual_sub_list for sub in expected_sub_list)
+                        print_result(f"{game_name} - {main_subtopic} sub-subtopics", all_present, 
+                                   f"Expected: {len(expected_sub_list)}, Found: {len(actual_sub_list)}")
+                        
+                        if not all_present:
+                            missing = [sub for sub in expected_sub_list if sub not in actual_sub_list]
+                            print(f"   Missing: {missing}")
+                    else:
+                        print_result(f"{game_name} - {main_subtopic}", False, "Main subtopic missing")
+            else:
+                print_result(f"{game_name} - Has sub_subtopics", False, "Sub-subtopics structure missing")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Games Collection Access", False, f"Status: {status_code}")
+
+def test_sub_subtopic_api_endpoint():
+    """Test Sub-subtopic API Endpoint: GET /api/games/{game_id}/subtopics/{subtopic}/sub-subtopics"""
+    print_test_header("Sub-subtopic API Endpoint Testing")
+    
+    # Test data: game_id, subtopic, expected sub-subtopics
+    test_cases = [
+        ("knight_online", "Pazar Alanı", ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"]),
+        ("valorant", "Karakter", ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"]),
+        ("cs2", "Serverlar", ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"]),
+        ("rise_online", "Rehberler", ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"]),
+        ("steam", "Duyurular", ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"])
+    ]
+    
+    print("\n1. Testing Sub-subtopic API Endpoints...")
+    for game_id, subtopic, expected_subs in test_cases:
+        endpoint = f"/games/{game_id}/subtopics/{subtopic}/sub-subtopics"
+        response = make_request("GET", endpoint)
+        
+        if response and response.status_code == 200:
+            actual_subs = response.json()
+            
+            # Check if all expected sub-subtopics are returned
+            all_present = all(sub in actual_subs for sub in expected_subs)
+            correct_count = len(actual_subs) == len(expected_subs)
+            
+            success = all_present and correct_count
+            details = f"Expected: {len(expected_subs)}, Got: {len(actual_subs)}"
+            if not success:
+                missing = [sub for sub in expected_subs if sub not in actual_subs]
+                extra = [sub for sub in actual_subs if sub not in expected_subs]
+                if missing:
+                    details += f", Missing: {missing}"
+                if extra:
+                    details += f", Extra: {extra}"
+            
+            print_result(f"{game_id} - {subtopic}", success, details)
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"{game_id} - {subtopic}", False, f"Status: {status_code}")
+    
+    # Test 2: Invalid game_id
+    print("\n2. Testing Invalid Game ID...")
+    response = make_request("GET", "/games/invalid_game/subtopics/Pazar Alanı/sub-subtopics")
+    if response and response.status_code == 200:
+        result = response.json()
+        if result == []:
+            print_result("Invalid Game ID", True, "Returns empty array for invalid game")
+        else:
+            print_result("Invalid Game ID", False, f"Unexpected result: {result}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Game ID", False, f"Status: {status_code}")
+    
+    # Test 3: Invalid subtopic
+    print("\n3. Testing Invalid Subtopic...")
+    response = make_request("GET", "/games/knight_online/subtopics/Invalid Subtopic/sub-subtopics")
+    if response and response.status_code == 200:
+        result = response.json()
+        if result == []:
+            print_result("Invalid Subtopic", True, "Returns empty array for invalid subtopic")
+        else:
+            print_result("Invalid Subtopic", False, f"Unexpected result: {result}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Subtopic", False, f"Status: {status_code}")
+
+def test_topic_creation_with_sub_subtopic():
+    """Test Topic Creation with Sub-subtopic Field"""
+    print_test_header("Topic Creation with Sub-subtopic Testing")
+    
+    if not user_tokens.get("gamer1"):
+        print_result("Topic Creation with Sub-subtopic", False, "No user token available")
+        return
+    
+    # Test cases with different sub-subtopics
+    test_topics = [
+        {
+            "title": "Efsanevi Kılıç +15 Satılık - Acil",
+            "content": "Merhaba arkadaşlar, +15 efsanevi kılıcımı satıyorum. Çok acil, uygun fiyata veririm.",
+            "game_id": "knight_online",
+            "subtopic": "Pazar Alanı",
+            "sub_subtopic": "Silah Satışı"
+        },
+        {
+            "title": "Warrior Build Rehberi - PvP İçin",
+            "content": "PvP için en iyi warrior build'ini paylaşıyorum. Stat dağılımı ve skill önerileri dahil.",
+            "game_id": "knight_online", 
+            "subtopic": "Karakter",
+            "sub_subtopic": "Build Önerileri"
+        },
+        {
+            "title": "Cypher Server Etkinliği - Bu Akşam",
+            "content": "Bu akşam Cypher serverında büyük etkinlik var! Herkesi bekliyoruz.",
+            "game_id": "knight_online",
+            "subtopic": "Serverlar", 
+            "sub_subtopic": "Etkinlikler"
+        },
+        {
+            "title": "Yeni Başlayanlar İçin Temel Bilgiler",
+            "content": "Knight Online'a yeni başlayanlar için temel bilgiler ve ipuçları.",
+            "game_id": "knight_online",
+            "subtopic": "Rehberler",
+            "sub_subtopic": "Başlangıç Rehberi"
+        },
+        {
+            "title": "Resmi Güncelleme Duyurusu - v2.5",
+            "content": "Yeni güncelleme ile gelen özellikler ve değişiklikler hakkında bilgi.",
+            "game_id": "knight_online",
+            "subtopic": "Duyurular",
+            "sub_subtopic": "Resmi Duyurular"
+        }
+    ]
+    
+    created_topic_ids = []
+    
+    print("\n1. Testing Topic Creation with Various Sub-subtopics...")
+    for i, topic_data in enumerate(test_topics, 1):
+        response = make_request("POST", "/topics", topic_data, user_tokens["gamer1"])
+        
+        if response and response.status_code == 200:
+            data = response.json()
+            if "topic_id" in data:
+                topic_id = data["topic_id"]
+                created_topic_ids.append(topic_id)
+                print_result(f"Create Topic {i} ({topic_data['sub_subtopic']})", True, f"Topic ID: {topic_id}")
+                
+                # Verify the topic was created with correct sub_subtopic
+                response = make_request("GET", f"/topics/{topic_id}")
+                if response and response.status_code == 200:
+                    topic = response.json()
+                    if topic.get("sub_subtopic") == topic_data["sub_subtopic"]:
+                        print_result(f"Verify Sub-subtopic {i}", True, f"Sub-subtopic: {topic['sub_subtopic']}")
+                    else:
+                        print_result(f"Verify Sub-subtopic {i}", False, 
+                                   f"Expected: {topic_data['sub_subtopic']}, Got: {topic.get('sub_subtopic')}")
+                else:
+                    print_result(f"Verify Sub-subtopic {i}", False, "Cannot retrieve created topic")
+            else:
+                print_result(f"Create Topic {i}", False, "No topic_id returned")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"Create Topic {i}", False, f"Status: {status_code}")
+    
+    # Test 2: Topic creation without sub_subtopic (backward compatibility)
+    print("\n2. Testing Topic Creation without Sub-subtopic (Backward Compatibility)...")
+    topic_without_sub = {
+        "title": "Genel Tartışma - Sub-subtopic Yok",
+        "content": "Bu topic sub-subtopic olmadan oluşturuldu.",
+        "game_id": "valorant",
+        "subtopic": "Duyurular"
+        # No sub_subtopic field
+    }
+    
+    response = make_request("POST", "/topics", topic_without_sub, user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        data = response.json()
+        if "topic_id" in data:
+            topic_id = data["topic_id"]
+            print_result("Create Topic without Sub-subtopic", True, f"Topic ID: {topic_id}")
+            
+            # Verify sub_subtopic is None or not present
+            response = make_request("GET", f"/topics/{topic_id}")
+            if response and response.status_code == 200:
+                topic = response.json()
+                sub_subtopic = topic.get("sub_subtopic")
+                if sub_subtopic is None:
+                    print_result("Verify No Sub-subtopic", True, "Sub-subtopic is None (correct)")
+                else:
+                    print_result("Verify No Sub-subtopic", False, f"Unexpected sub_subtopic: {sub_subtopic}")
+        else:
+            print_result("Create Topic without Sub-subtopic", False, "No topic_id returned")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Create Topic without Sub-subtopic", False, f"Status: {status_code}")
+    
+    return created_topic_ids
+
+def test_topic_filtering_by_sub_subtopic():
+    """Test Topic Filtering by Sub-subtopic Parameter"""
+    print_test_header("Topic Filtering by Sub-subtopic Testing")
+    
+    # First create some test topics if we haven't already
+    if not user_tokens.get("gamer1"):
+        print_result("Topic Filtering", False, "No user token available")
+        return
+    
+    print("\n1. Testing Topic Filtering by Sub-subtopic Parameter...")
+    
+    # Test filtering by different sub-subtopics
+    filter_tests = [
+        ("knight_online", "Pazar Alanı", "Silah Satışı"),
+        ("knight_online", "Karakter", "Build Önerileri"), 
+        ("knight_online", "Serverlar", "Etkinlikler"),
+        ("knight_online", "Rehberler", "Başlangıç Rehberi"),
+        ("knight_online", "Duyurular", "Resmi Duyurular")
+    ]
+    
+    for game_id, subtopic, sub_subtopic in filter_tests:
+        # Test with both subtopic and sub_subtopic filters
+        endpoint = f"/games/{game_id}/topics?subtopic={subtopic}&sub_subtopic={sub_subtopic}"
+        response = make_request("GET", endpoint)
+        
+        if response and response.status_code == 200:
+            filtered_topics = response.json()
+            
+            if filtered_topics:
+                # Verify all returned topics have the correct subtopic and sub_subtopic
+                all_correct_subtopic = all(topic.get("subtopic") == subtopic for topic in filtered_topics)
+                all_correct_sub_subtopic = all(topic.get("sub_subtopic") == sub_subtopic for topic in filtered_topics)
+                
+                success = all_correct_subtopic and all_correct_sub_subtopic
+                details = f"Found {len(filtered_topics)} topics"
+                if not success:
+                    wrong_subtopic = [t for t in filtered_topics if t.get("subtopic") != subtopic]
+                    wrong_sub_subtopic = [t for t in filtered_topics if t.get("sub_subtopic") != sub_subtopic]
+                    if wrong_subtopic:
+                        details += f", Wrong subtopic: {len(wrong_subtopic)}"
+                    if wrong_sub_subtopic:
+                        details += f", Wrong sub_subtopic: {len(wrong_sub_subtopic)}"
+                
+                print_result(f"Filter {subtopic} > {sub_subtopic}", success, details)
+            else:
+                print_result(f"Filter {subtopic} > {sub_subtopic}", True, "No topics found (acceptable)")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"Filter {subtopic} > {sub_subtopic}", False, f"Status: {status_code}")
+    
+    # Test 2: Filter by subtopic only (should include all sub-subtopics)
+    print("\n2. Testing Subtopic-only Filtering (includes all sub-subtopics)...")
+    response = make_request("GET", "/games/knight_online/topics?subtopic=Pazar Alanı")
+    if response and response.status_code == 200:
+        subtopic_topics = response.json()
+        
+        if subtopic_topics:
+            # Should include topics from all sub-subtopics under "Pazar Alanı"
+            all_correct_subtopic = all(topic.get("subtopic") == "Pazar Alanı" for topic in subtopic_topics)
+            sub_subtopics_found = set(topic.get("sub_subtopic") for topic in subtopic_topics if topic.get("sub_subtopic"))
+            
+            print_result("Subtopic-only Filter", all_correct_subtopic, 
+                        f"Found {len(subtopic_topics)} topics with sub-subtopics: {list(sub_subtopics_found)}")
+        else:
+            print_result("Subtopic-only Filter", True, "No topics found (acceptable)")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Subtopic-only Filter", False, f"Status: {status_code}")
+    
+    # Test 3: Invalid sub_subtopic filter
+    print("\n3. Testing Invalid Sub-subtopic Filter...")
+    response = make_request("GET", "/games/knight_online/topics?subtopic=Pazar Alanı&sub_subtopic=Invalid Sub")
+    if response and response.status_code == 200:
+        result = response.json()
+        if result == []:
+            print_result("Invalid Sub-subtopic Filter", True, "Returns empty array for invalid sub-subtopic")
+        else:
+            print_result("Invalid Sub-subtopic Filter", False, f"Unexpected result: {len(result)} topics")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Sub-subtopic Filter", False, f"Status: {status_code}")
+
+def test_demo_data_sub_subtopic_verification():
+    """Test Demo Data has Correct Sub-subtopic Information"""
+    print_test_header("Demo Data Sub-subtopic Verification")
+    
+    expected_games = ["knight_online", "rise_online", "valorant", "cs2", "steam"]
+    
+    print("\n1. Testing Demo Topics Have Sub-subtopic Information...")
+    total_topics_with_sub_subtopic = 0
+    
+    for game_id in expected_games:
+        response = make_request("GET", f"/games/{game_id}/topics")
+        if response and response.status_code == 200:
+            topics = response.json()
+            
+            # Count topics with sub_subtopic
+            topics_with_sub_subtopic = [t for t in topics if t.get("sub_subtopic")]
+            topics_without_sub_subtopic = [t for t in topics if not t.get("sub_subtopic")]
+            
+            total_topics_with_sub_subtopic += len(topics_with_sub_subtopic)
+            
+            game_name = game_id.replace('_', ' ').title()
+            print_result(f"{game_name} - Topics with Sub-subtopic", len(topics_with_sub_subtopic) > 0, 
+                        f"With sub-subtopic: {len(topics_with_sub_subtopic)}, Without: {len(topics_without_sub_subtopic)}")
+            
+            # Show sub-subtopics found
+            if topics_with_sub_subtopic:
+                sub_subtopics_found = set(t.get("sub_subtopic") for t in topics_with_sub_subtopic)
+                print(f"   Sub-subtopics found: {list(sub_subtopics_found)}")
+                
+                # Verify sub-subtopics are valid (from our expected list)
+                valid_sub_subtopics = set()
+                for subtopic_group in [
+                    ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"],
+                    ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"],
+                    ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"],
+                    ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"],
+                    ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"]
+                ]:
+                    valid_sub_subtopics.update(subtopic_group)
+                
+                invalid_sub_subtopics = sub_subtopics_found - valid_sub_subtopics
+                if not invalid_sub_subtopics:
+                    print_result(f"{game_name} - Valid Sub-subtopics", True, "All sub-subtopics are valid")
+                else:
+                    print_result(f"{game_name} - Valid Sub-subtopics", False, f"Invalid: {list(invalid_sub_subtopics)}")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"{game_id} Topics", False, f"Status: {status_code}")
+    
+    print(f"\n2. Overall Sub-subtopic Coverage...")
+    print_result("Demo Data Sub-subtopic Coverage", total_topics_with_sub_subtopic > 0, 
+                f"Total topics with sub-subtopic: {total_topics_with_sub_subtopic}")
+
 def run_all_tests():
-    """Run all backend tests"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite - FOCUSED ON IMAGE UPLOAD FUNCTIONALITY")
+    """Run all backend tests with focus on Sub-subtopic System"""
+    print("🎮 Turkish Gaming Forum Backend API Test Suite - COMPREHENSIVE SUB-SUBTOPIC SYSTEM TESTING")
     print(f"Testing against: {BASE_URL}")
     print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
@@ -861,31 +1221,36 @@ def run_all_tests():
         # Run authentication first to get tokens
         test_user_authentication()
         
-        # PRIORITY: Test new image upload functionality for topics
+        # PRIORITY: Test Sub-subtopic System Comprehensively
         print("\n" + "="*80)
-        print("🎯 PRIORITY TESTING: NEW IMAGE UPLOAD FUNCTIONALITY FOR TOPICS")
+        print("🎯 PRIORITY TESTING: SUB-SUBTOPIC SYSTEM COMPREHENSIVE TESTING")
         print("="*80)
         
-        test_topic_image_upload()
-        test_topic_image_edge_cases()
+        test_sub_subtopic_data_structure()
+        test_sub_subtopic_api_endpoint()
+        test_topic_creation_with_sub_subtopic()
+        test_topic_filtering_by_sub_subtopic()
+        test_demo_data_sub_subtopic_verification()
         
-        # Also run existing tests for completeness and backward compatibility
+        # Also run existing critical tests for completeness
         print("\n" + "="*80)
-        print("🔄 BACKWARD COMPATIBILITY & EXISTING FUNCTIONALITY TESTING")
+        print("🔄 EXISTING FUNCTIONALITY VERIFICATION")
         print("="*80)
         
-        test_demo_topics_verification()
-        test_reply_system_comprehensive()
-        test_item_images_api()
-        test_inventory_with_images()
         test_forum_data_structure()
         test_game_management_api()
         test_topic_crud_operations()
         test_user_profile_inventory()
+        test_demo_topics_verification()
+        test_reply_system_comprehensive()
+        test_item_images_api()
+        test_inventory_with_images()
+        test_topic_image_upload()
+        test_topic_image_edge_cases()
         test_admin_panel_backend()
         
         print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED - IMAGE UPLOAD FUNCTIONALITY VERIFIED")
+        print("🏁 ALL TESTS COMPLETED - SUB-SUBTOPIC SYSTEM COMPREHENSIVELY TESTED")
         print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}")
         
