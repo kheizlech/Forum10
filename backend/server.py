@@ -124,30 +124,45 @@ def init_demo_data():
         {
             "game_id": "knight_online", 
             "name": "Knight Online", 
+            "image": "https://images.unsplash.com/photo-1727449323072-069009f3ed0c",
+            "description": "Efsanevi MMORPG oyunu",
+            "grid_order": 1,
             "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
             "sub_subtopics": sub_subtopics
         },
         {
             "game_id": "rise_online", 
             "name": "Rise Online", 
+            "image": "https://images.unsplash.com/photo-1734122373993-36745ac6b688",
+            "description": "Türk yapımı MMORPG",
+            "grid_order": 2,
             "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
             "sub_subtopics": sub_subtopics
         },
         {
             "game_id": "valorant", 
             "name": "Valorant", 
+            "image": "https://images.unsplash.com/photo-1732631486871-267980e49951",
+            "description": "Taktiksel FPS oyunu",
+            "grid_order": 3,
             "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
             "sub_subtopics": sub_subtopics
         },
         {
             "game_id": "cs2", 
             "name": "CS2", 
+            "image": "https://images.unsplash.com/photo-1725274062163-ae32eb94087c",
+            "description": "Counter-Strike 2",
+            "grid_order": 4,
             "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
             "sub_subtopics": sub_subtopics
         },
         {
             "game_id": "steam", 
             "name": "Steam", 
+            "image": "https://images.unsplash.com/photo-1593305841991-05c297ba4575",
+            "description": "Steam Oyun Platformu",
+            "grid_order": 5,
             "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
             "sub_subtopics": sub_subtopics
         }
