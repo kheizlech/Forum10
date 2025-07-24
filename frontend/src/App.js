@@ -3906,13 +3906,13 @@ const MessagesPage = ({ refreshUnreadCount }) => {
                     messages.map((message) => (
                       <div
                         key={message.message_id}
-                        className={`flex ${message.sender_id === user.user_id ? 'justify-end' : 'justify-start'}`}
+                        className={`flex mb-4 px-4 ${message.sender_id === user.user_id ? 'justify-end' : 'justify-start'}`}
                       >
                         <div
-                          className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                          className={`max-w-sm lg:max-w-lg px-4 py-3 rounded-2xl ${
                             message.sender_id === user.user_id
-                              ? 'bg-blue-600 text-white'
-                              : 'bg-gray-700 text-white'
+                              ? 'bg-blue-600 text-white rounded-br-sm'
+                              : 'bg-gray-700 text-white rounded-bl-sm'
                           }`}
                         >
                           {message.image && (
