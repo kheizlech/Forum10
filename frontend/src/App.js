@@ -455,8 +455,13 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
       {/* Create Topic Modal */}
       {showCreateTopic && (
         <CreateTopicModal 
+          gameId={null}
+          selectedGame={null}
+          selectedSubtopic={null}
           onClose={() => setShowCreateTopic(false)}
-          games={games}
+          onSuccess={() => {
+            setShowCreateTopic(false);
+          }}
         />
       )}
     </div>
