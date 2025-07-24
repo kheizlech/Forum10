@@ -1141,6 +1141,7 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [subSubtopics, setSubSubtopics] = useState([]);
+  const [error, setError] = useState('');
   const { token } = useAuth();
 
   const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
