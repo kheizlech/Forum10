@@ -178,6 +178,18 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
+async def verify_websocket_token(token: str):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("user_id")
+        if not user_id:
+            return None
+        
+        user = users_collection.find_one({"user_id": user_id})
+        return user
+    except jwt.PyJWTError:
+        return None
+
 # Initialize demo data
 def init_demo_data():
     # Veritabanını temizle ve yeniden oluştur
