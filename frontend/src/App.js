@@ -573,6 +573,114 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
       </section>
 
+      {/* Forum İstatistikleri Bölümü */}
+      <section className="bg-gradient-to-r from-gray-800 to-gray-700 rounded-2xl p-6 shadow-2xl border border-gray-600 max-w-7xl mx-auto">
+        <div className="text-center mb-6">
+          <h3 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent mb-2">
+            Forum İstatistikleri
+          </h3>
+          <div className="w-20 h-1 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full"></div>
+        </div>
+        
+        {statsLoading ? (
+          <div className="flex justify-center py-8">
+            <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
+          </div>
+        ) : forumStats ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
+            {/* Toplam Üyeler */}
+            <div className="bg-gradient-to-br from-blue-600/20 to-blue-700/20 border border-blue-500/30 rounded-xl p-4 text-center hover:from-blue-600/30 hover:to-blue-700/30 transition-all duration-300 transform hover:scale-105">
+              <div className="text-3xl mb-2">👥</div>
+              <div className="text-2xl font-bold text-blue-400 mb-1">
+                {forumStats.total_users.toLocaleString()}
+              </div>
+              <div className="text-sm text-gray-300">Toplam Üyeler</div>
+            </div>
+
+            {/* Toplam Konular */}
+            <div className="bg-gradient-to-br from-green-600/20 to-green-700/20 border border-green-500/30 rounded-xl p-4 text-center hover:from-green-600/30 hover:to-green-700/30 transition-all duration-300 transform hover:scale-105">
+              <div className="text-3xl mb-2">💬</div>
+              <div className="text-2xl font-bold text-green-400 mb-1">
+                {forumStats.total_topics.toLocaleString()}
+              </div>
+              <div className="text-sm text-gray-300">Toplam Konular</div>
+            </div>
+
+            {/* Toplam Mesajlar */}
+            <div className="bg-gradient-to-br from-purple-600/20 to-purple-700/20 border border-purple-500/30 rounded-xl p-4 text-center hover:from-purple-600/30 hover:to-purple-700/30 transition-all duration-300 transform hover:scale-105">
+              <div className="text-3xl mb-2">📝</div>
+              <div className="text-2xl font-bold text-purple-400 mb-1">
+                {forumStats.total_replies.toLocaleString()}
+              </div>
+              <div className="text-sm text-gray-300">Toplam Mesajlar</div>
+            </div>
+
+            {/* Çevrimiçi Üyeler */}
+            <div className="bg-gradient-to-br from-orange-600/20 to-orange-700/20 border border-orange-500/30 rounded-xl p-4 text-center hover:from-orange-600/30 hover:to-orange-700/30 transition-all duration-300 transform hover:scale-105">
+              <div className="text-3xl mb-2">🟢</div>
+              <div className="text-2xl font-bold text-orange-400 mb-1">
+                {forumStats.online_users}
+              </div>
+              <div className="text-sm text-gray-300">Çevrimiçi</div>
+            </div>
+          </div>
+          
+          {/* Ek Bilgiler */}
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Son Üye */}
+            {forumStats.latest_user && (
+              <div className="bg-gray-700/50 rounded-xl p-4 border border-gray-600">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold">
+                    {forumStats.latest_user.username ? forumStats.latest_user.username.charAt(0).toUpperCase() : '?'}
+                  </div>
+                  <div>
+                    <div className="text-sm text-gray-400">Son Katılan Üye</div>
+                    <div className="font-semibold text-cyan-400">
+                      {forumStats.latest_user.username || 'Bilinmiyor'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* En Aktif Oyun */}
+            {forumStats.most_active_game && (
+              <div className="bg-gray-700/50 rounded-xl p-4 border border-gray-600">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full flex items-center justify-center">
+                    <span className="text-xl">🏆</span>
+                  </div>
+                  <div>
+                    <div className="text-sm text-gray-400">En Aktif Oyun</div>
+                    <div className="font-semibold text-yellow-400">
+                      {forumStats.most_active_game.name}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {forumStats.most_active_game.topic_count} konu
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bugünkü Aktivite */}
+          <div className="mt-4 text-center">
+            <div className="inline-flex items-center space-x-2 bg-gray-700/30 rounded-full px-4 py-2 border border-gray-600">
+              <span className="text-lg">📊</span>
+              <span className="text-sm text-gray-300">
+                Bugün <span className="font-semibold text-blue-400">{forumStats.topics_today}</span> yeni konu açıldı
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center text-gray-400 py-8">
+            İstatistikler yüklenemedi
+          </div>
+        )}
+      </section>
+
       {/* Create Topic Modal - Ana sayfadan konu oluşturma için */}
       {showCreateTopic && (
         <CreateTopicModalForHomepage
