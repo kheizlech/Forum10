@@ -2069,8 +2069,8 @@ def test_admin_topic_editing():
     print(f"\n✅ Admin Topic Editing Tests Completed for Topic ID: {test_topic_id}")
 
 def run_all_tests():
-    """Run all backend tests with focus on New Game Management APIs"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite - NEW GAME MANAGEMENT APIS TESTING")
+    """Run all backend tests with focus on Admin Topic Editing"""
+    print("🎮 Turkish Gaming Forum Backend API Test Suite - ADMIN TOPIC EDITING TESTING")
     print(f"Testing against: {BASE_URL}")
     print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
@@ -2078,12 +2078,12 @@ def run_all_tests():
         # Run authentication first to get tokens
         test_user_authentication()
         
-        # PRIORITY: Test New Game Management APIs
+        # PRIORITY: Test Admin Topic Editing Functionality
         print("\n" + "="*80)
-        print("🎯 PRIORITY TESTING: NEW GAME MANAGEMENT APIS")
+        print("🎯 PRIORITY TESTING: ADMIN TOPIC EDITING FUNCTIONALITY")
         print("="*80)
         
-        test_new_game_management_apis()
+        test_admin_topic_editing()
         
         # Also run existing critical tests for completeness
         print("\n" + "="*80)
@@ -2104,6 +2104,7 @@ def run_all_tests():
         test_admin_category_management_system()
         test_admin_category_protection()
         test_admin_category_data_persistence()
+        test_new_game_management_apis()
         
         # Sub-subtopic system tests
         test_sub_subtopic_data_structure()
@@ -2113,7 +2114,7 @@ def run_all_tests():
         test_demo_data_sub_subtopic_verification()
         
         print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED - NEW GAME MANAGEMENT APIS COMPREHENSIVELY TESTED")
+        print("🏁 ALL TESTS COMPLETED - ADMIN TOPIC EDITING COMPREHENSIVELY TESTED")
         print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}")
         
