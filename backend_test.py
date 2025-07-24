@@ -3053,6 +3053,13 @@ def run_all_tests():
         test_authentication_for_homepage_creation()
         test_error_handling_for_homepage_creation()
         
+        # NEW FORUM STATISTICS API TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: NEW FORUM STATISTICS API TESTING")
+        print("🎯" * 40)
+        
+        test_forum_statistics_api()
+        
         print("\n" + "=" * 80)
         print("🎯 BACKEND TESTING COMPLETED!")
         print(f"Test completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
