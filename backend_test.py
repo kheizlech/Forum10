@@ -2811,6 +2811,14 @@ def run_all_tests():
         # Topic creation functionality testing (user reported issue)
         test_topic_creation_functionality_comprehensive()
         
+        # NEW MESSAGING SYSTEM TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: NEW MESSAGING SYSTEM TESTING")
+        print("🎯" * 40)
+        
+        test_messaging_system_comprehensive()
+        test_websocket_connection_simulation()
+        
         # NEW HOMEPAGE TOPIC CREATION TESTS - FOCUS AREA
         print("\n" + "🎯" * 40)
         print("FOCUS AREA: NEW HOMEPAGE TOPIC CREATION TESTING")
