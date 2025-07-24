@@ -385,7 +385,7 @@ const Header = React.forwardRef(({ setCurrentView, currentView }, ref) => {
       </div>
     </header>
   );
-};
+});
 
 // Home Page Component
 const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
