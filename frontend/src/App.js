@@ -3403,4 +3403,570 @@ const CreateTopicModalForHomepage = ({ games, onClose, onSuccess }) => {
   );
 };
 
+// ============= MESSAGING SYSTEM COMPONENTS =============
+
+// Messages Page Component
+const MessagesPage = () => {
+  const [conversations, setConversations] = useState([]);
+  const [activeConversation, setActiveConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [wsConnected, setWsConnected] = useState(false);
+  const { user, token } = useAuth();
+  const messagesEndRef = useRef(null);
+  const wsRef = useRef(null);
+
+  // Scroll to bottom when new messages arrive
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  // Initialize messaging system
+  useEffect(() => {
+    if (user && token) {
+      loadConversations();
+      loadAllUsers();
+      loadNotifications();
+      connectWebSocket();
+    }
+
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, [user, token]);
+
+  // WebSocket connection
+  const connectWebSocket = () => {
+    if (!user || !token) return;
+
+    try {
+      const wsUrl = `${process.env.REACT_APP_BACKEND_URL.replace('http', 'ws')}/ws/${user.user_id}?token=${token}`;
+      const ws = new WebSocket(wsUrl);
+      
+      ws.onopen = () => {
+        console.log('WebSocket connected');
+        setWsConnected(true);
+        loadOnlineUsers();
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'new_message') {
+          // Add new message to current conversation if it's active
+          if (activeConversation && 
+              (data.message.sender_id === activeConversation.user_id || 
+               data.message.sender_id === user.user_id)) {
+            setMessages(prev => [...prev, {
+              message_id: data.message.message_id,
+              sender_id: data.message.sender_id,
+              recipient_id: data.message.recipient_id,
+              content: data.message.content,
+              image: data.message.image,
+              timestamp: data.message.timestamp,
+              read: data.message.sender_id === user.user_id
+            }]);
+          }
+          
+          // Refresh conversations to update unread counts
+          loadConversations();
+        } else if (data.type === 'online_users') {
+          setOnlineUsers(data.users);
+        }
+      };
+
+      ws.onclose = () => {
+        console.log('WebSocket disconnected');
+        setWsConnected(false);
+        // Reconnect after 3 seconds
+        setTimeout(connectWebSocket, 3000);
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        setWsConnected(false);
+      };
+
+      wsRef.current = ws;
+    } catch (error) {
+      console.error('WebSocket connection error:', error);
+    }
+  };
+
+  // Load conversations
+  const loadConversations = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/messages/conversations`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setConversations(data);
+      }
+    } catch (err) {
+      console.error('Load conversations error:', err);
+    }
+  };
+
+  // Load all users for new chat
+  const loadAllUsers = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/messages/users`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setAllUsers(data);
+      }
+    } catch (err) {
+      console.error('Load users error:', err);
+    }
+  };
+
+  // Load online users
+  const loadOnlineUsers = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/messages/online-users`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setOnlineUsers(data.map(u => u.user_id));
+      }
+    } catch (err) {
+      console.error('Load online users error:', err);
+    }
+  };
+
+  // Load notifications
+  const loadNotifications = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/notifications`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setNotifications(data.filter(n => n.type === 'message'));
+      }
+    } catch (err) {
+      console.error('Load notifications error:', err);
+    }
+  };
+
+  // Open conversation
+  const openConversation = async (userId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/messages/conversation/${userId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setActiveConversation(data.user);
+        setMessages(data.messages);
+        setShowNewChat(false);
+        
+        // Refresh conversations to update unread counts
+        loadConversations();
+      }
+    } catch (err) {
+      console.error('Open conversation error:', err);
+    }
+  };
+
+  // Send message
+  const sendMessage = async (e) => {
+    e.preventDefault();
+    if (!newMessage.trim() && !selectedImage) return;
+    if (!activeConversation) return;
+
+    setLoading(true);
+
+    try {
+      const messageData = {
+        recipient_id: activeConversation.user_id,
+        content: newMessage.trim(),
+        image: selectedImage
+      };
+
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/messages/send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(messageData)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Add message to current conversation
+        const newMsg = {
+          message_id: data.message_id,
+          sender_id: user.user_id,
+          recipient_id: activeConversation.user_id,
+          content: newMessage.trim(),
+          image: selectedImage,
+          timestamp: new Date().toISOString(),
+          read: true
+        };
+        
+        setMessages(prev => [...prev, newMsg]);
+        setNewMessage('');
+        setSelectedImage(null);
+        setImagePreview(null);
+        
+        // Refresh conversations
+        loadConversations();
+      }
+    } catch (err) {
+      console.error('Send message error:', err);
+      alert('Mesaj gönderilemedi. Lütfen tekrar deneyin.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle image upload
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result;
+        setSelectedImage(base64String);
+        setImagePreview(base64String);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Remove image
+  const removeImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+  };
+
+  if (!user) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-2xl mb-4">Mesajlaşma için giriş yapmalısınız</h2>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto h-[calc(100vh-200px)]">
+      <div className="bg-gray-800 rounded-2xl shadow-2xl overflow-hidden h-full">
+        <div className="flex h-full">
+          {/* Sidebar - Conversations */}
+          <div className="w-1/3 bg-gray-900 border-r border-gray-700">
+            {/* Header */}
+            <div className="p-4 border-b border-gray-700">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold flex items-center space-x-2">
+                  <span>💬</span>
+                  <span>Mesajlar</span>
+                </h2>
+                <div className="flex items-center space-x-2">
+                  <div className={`w-3 h-3 rounded-full ${wsConnected ? 'bg-green-400' : 'bg-red-400'} animate-pulse`}></div>
+                  <button
+                    onClick={() => setShowNewChat(true)}
+                    className="bg-blue-600 hover:bg-blue-700 p-2 rounded-lg transition-colors"
+                    title="Yeni Sohbet"
+                  >
+                    ➕
+                  </button>
+                </div>
+              </div>
+              
+              {/* Online Users Count */}
+              <div className="text-sm text-gray-400">
+                🟢 {onlineUsers.length} çevrimiçi kullanıcı
+              </div>
+            </div>
+
+            {/* Conversations List */}
+            <div className="overflow-y-auto h-full">
+              {conversations.length === 0 ? (
+                <div className="p-4 text-center text-gray-400">
+                  <div className="text-4xl mb-2">💭</div>
+                  <p>Henüz mesajınız yok</p>
+                  <button
+                    onClick={() => setShowNewChat(true)}
+                    className="mt-2 text-blue-400 hover:text-blue-300 transition-colors"
+                  >
+                    İlk mesajınızı gönderin
+                  </button>
+                </div>
+              ) : (
+                conversations.map((conv) => (
+                  <div
+                    key={conv.user_id}
+                    onClick={() => openConversation(conv.user_id)}
+                    className={`p-4 border-b border-gray-800 cursor-pointer transition-colors hover:bg-gray-800 ${
+                      activeConversation?.user_id === conv.user_id ? 'bg-gray-800' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="relative">
+                          <div className="w-10 h-10 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center">
+                            <span className="text-white font-bold">
+                              {conv.username[0].toUpperCase()}
+                            </span>
+                          </div>
+                          {onlineUsers.includes(conv.user_id) && (
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-gray-900"></div>
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2">
+                            <h3 className="font-medium">{conv.username}</h3>
+                            {conv.online && <span className="text-green-400 text-xs">●</span>}
+                          </div>
+                          <p className="text-sm text-gray-400 truncate">
+                            {conv.last_message || 'Henüz mesaj yok'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end space-y-1">
+                        {conv.unread_count > 0 && (
+                          <span className="bg-red-600 text-white text-xs px-2 py-1 rounded-full">
+                            {conv.unread_count}
+                          </span>
+                        )}
+                        <span className="text-xs text-gray-500">
+                          {conv.last_message_time ? 
+                            new Date(conv.last_message_time).toLocaleTimeString('tr-TR', { 
+                              hour: '2-digit', 
+                              minute: '2-digit' 
+                            }) : ''}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Main Chat Area */}
+          <div className="flex-1 flex flex-col">
+            {activeConversation ? (
+              <>
+                {/* Chat Header */}
+                <div className="p-4 border-b border-gray-700 bg-gray-800">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="relative">
+                        <div className="w-10 h-10 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center">
+                          <span className="text-white font-bold">
+                            {activeConversation.username[0].toUpperCase()}
+                          </span>
+                        </div>
+                        {onlineUsers.includes(activeConversation.user_id) && (
+                          <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-gray-800"></div>
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-medium">{activeConversation.username}</h3>
+                        <p className="text-sm text-gray-400">
+                          {onlineUsers.includes(activeConversation.user_id) ? 'Çevrimiçi' : 'Çevrimdışı'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setActiveConversation(null)}
+                      className="text-gray-400 hover:text-white transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                {/* Messages Area */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-750">
+                  {messages.length === 0 ? (
+                    <div className="text-center text-gray-400 py-12">
+                      <div className="text-4xl mb-2">💬</div>
+                      <p>Henüz mesaj yok. İlk mesajı gönderin!</p>
+                    </div>
+                  ) : (
+                    messages.map((message) => (
+                      <div
+                        key={message.message_id}
+                        className={`flex ${message.sender_id === user.user_id ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                            message.sender_id === user.user_id
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-gray-700 text-white'
+                          }`}
+                        >
+                          {message.image && (
+                            <div className="mb-2">
+                              <img
+                                src={message.image}
+                                alt="Shared image"
+                                className="max-w-full h-48 object-cover rounded-lg cursor-pointer"
+                                onClick={() => window.open(message.image, '_blank')}
+                              />
+                            </div>
+                          )}
+                          {message.content && (
+                            <p className="break-words">{message.content}</p>
+                          )}
+                          <div className="text-xs opacity-75 mt-1">
+                            {new Date(message.timestamp).toLocaleTimeString('tr-TR', {
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                            {message.sender_id === user.user_id && (
+                              <span className="ml-2">
+                                {message.read ? '✓✓' : '✓'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {/* Message Input */}
+                <div className="p-4 border-t border-gray-700 bg-gray-800">
+                  {imagePreview && (
+                    <div className="mb-4 relative">
+                      <img
+                        src={imagePreview}
+                        alt="Preview"
+                        className="h-20 w-20 object-cover rounded-lg"
+                      />
+                      <button
+                        onClick={removeImage}
+                        className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
+                  
+                  <form onSubmit={sendMessage} className="flex items-center space-x-3">
+                    <label className="cursor-pointer p-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                      <span>📷</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    
+                    <input
+                      type="text"
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      placeholder="Mesajınızı yazın..."
+                      className="flex-1 px-4 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                      disabled={loading}
+                    />
+                    
+                    <button
+                      type="submit"
+                      disabled={loading || (!newMessage.trim() && !selectedImage)}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+                    >
+                      {loading ? '📤' : '🚀'}
+                    </button>
+                  </form>
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-center text-gray-400">
+                <div>
+                  <div className="text-6xl mb-4">💬</div>
+                  <h3 className="text-xl mb-2">Mesajlaşmaya Başlayın</h3>
+                  <p className="mb-4">Soldaki listeden bir sohbet seçin veya yeni sohbet başlatın</p>
+                  <button
+                    onClick={() => setShowNewChat(true)}
+                    className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
+                  >
+                    Yeni Sohbet Başlat
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* New Chat Modal */}
+      {showNewChat && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-2xl p-6 max-w-md w-full mx-4">
+            <h3 className="text-xl font-bold mb-4">Yeni Sohbet Başlat</h3>
+            
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {allUsers.map((user) => (
+                <div
+                  key={user.user_id}
+                  onClick={() => {
+                    openConversation(user.user_id);
+                    setShowNewChat(false);
+                  }}
+                  className="p-3 bg-gray-700 hover:bg-gray-600 rounded-lg cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="relative">
+                      <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center">
+                        <span className="text-white text-sm font-bold">
+                          {user.username[0].toUpperCase()}
+                        </span>
+                      </div>
+                      {user.online && (
+                        <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-gray-800"></div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="font-medium">{user.username}</div>
+                      <div className="text-sm text-gray-400">
+                        {user.online ? 'Çevrimiçi' : 'Çevrimdışı'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="flex justify-end mt-4">
+              <button
+                onClick={() => setShowNewChat(false)}
+                className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors"
+              >
+                İptal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default App;
