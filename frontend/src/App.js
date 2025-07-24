@@ -3583,6 +3583,10 @@ const MessagesPage = ({ refreshUnreadCount }) => {
       if (response.ok) {
         const data = await response.json();
         setConversations(data);
+        // Refresh header unread count
+        if (refreshUnreadCount) {
+          refreshUnreadCount();
+        }
       }
     } catch (err) {
       console.error('Load conversations error:', err);
