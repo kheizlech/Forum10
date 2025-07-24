@@ -673,6 +673,7 @@ const CreateTopicModal = ({ onClose, games }) => {
       </div>
     </div>
   );
+};
 
 // Login Page Component
 const LoginPage = ({ setCurrentView }) => {
