@@ -306,38 +306,31 @@ const Header = ({ setCurrentView, currentView }) => {
 
 // Home Page Component
 const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
-  const games = [
-    {
-      id: 'knight_online',
-      name: 'Knight Online',
-      image: 'https://images.unsplash.com/photo-1727449323072-069009f3ed0c',
-      description: 'Efsanevi MMORPG oyunu'
-    },
-    {
-      id: 'rise_online',
-      name: 'Rise Online',
-      image: 'https://images.unsplash.com/photo-1734122373993-36745ac6b688',
-      description: 'Türk yapımı MMORPG'
-    },
-    {
-      id: 'valorant',
-      name: 'Valorant',
-      image: 'https://images.unsplash.com/photo-1732631486871-267980e49951',
-      description: 'Taktiksel FPS oyunu'
-    },
-    {
-      id: 'cs2',
-      name: 'CS2',
-      image: 'https://images.unsplash.com/photo-1725274062163-ae32eb94087c',
-      description: 'Counter-Strike 2'
-    },
-    {
-      id: 'steam',
-      name: 'Steam',
-      image: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575',
-      description: 'Steam Oyun Platformu'
-    }
-  ];
+  const [games, setGames] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Oyunları backend'den yükle
+  useEffect(() => {
+    const loadGames = async () => {
+      try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games`);
+        if (response.ok) {
+          const gamesData = await response.json();
+          // Grid sıralamasına göre sırala
+          const sortedGames = gamesData.sort((a, b) => (a.grid_order || 0) - (b.grid_order || 0));
+          setGames(sortedGames);
+        } else {
+          console.error('Oyunlar yüklenemedi');
+        }
+      } catch (error) {
+        console.error('Oyunlar yüklenirken hata:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadGames();
+  }, []);
 
   const handleGameClick = (game) => {
     setSelectedGame(game);
