@@ -1788,6 +1788,444 @@ const AdminPage = () => {
   );
 };
 
+// Games Management Component
+const GamesManagement = ({ token, onRefresh }) => {
+  const [games, setGames] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [editingGame, setEditingGame] = useState(null);
+  const [showAddGame, setShowAddGame] = useState(false);
+  const [newGame, setNewGame] = useState({
+    game_id: '',
+    name: '',
+    image: '',
+    description: '',
+    grid_order: 0
+  });
+
+  // Oyunları yükle
+  const loadGames = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/grid-settings`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setGames(data.games || []);
+      }
+    } catch (error) {
+      console.error('Oyunlar yüklenirken hata:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadGames();
+  }, [token]);
+
+  // Yeni oyun ekle
+  const addGame = async () => {
+    if (!newGame.game_id.trim() || !newGame.name.trim()) {
+      alert('Oyun ID ve adı gerekli!');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(newGame),
+      });
+
+      if (response.ok) {
+        setNewGame({ game_id: '', name: '', image: '', description: '', grid_order: 0 });
+        setShowAddGame(false);
+        loadGames();
+        if (onRefresh) onRefresh();
+        alert('Oyun başarıyla eklendi!');
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Oyun eklenirken hata:', error);
+      alert('Oyun eklenirken hata oluştu!');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Oyun güncelle
+  const updateGame = async (gameId, updateData) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${gameId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(updateData),
+      });
+
+      if (response.ok) {
+        setEditingGame(null);
+        loadGames();
+        if (onRefresh) onRefresh();
+        alert('Oyun başarıyla güncellendi!');
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Oyun güncellenirken hata:', error);
+      alert('Oyun güncellenirken hata oluştu!');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Oyun sil
+  const deleteGame = async (gameId, gameName) => {
+    if (!window.confirm(`"${gameName}" oyununu silmek istediğinizden emin misiniz?`)) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${gameId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        loadGames();
+        if (onRefresh) onRefresh();
+        alert('Oyun başarıyla silindi!');
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Oyun silinirken hata:', error);
+      alert('Oyun silinirken hata oluştu!');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Grid sıralamasını güncelle
+  const updateGridOrder = async () => {
+    const gameOrders = games.map((game, index) => ({
+      game_id: game.game_id,
+      order: index + 1
+    }));
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/grid-settings`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ game_orders: gameOrders }),
+      });
+
+      if (response.ok) {
+        alert('Grid sıralaması güncellendi!');
+        if (onRefresh) onRefresh();
+      }
+    } catch (error) {
+      console.error('Grid sıralaması güncellenirken hata:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Oyun sıralamasını değiştir
+  const moveGame = (gameIndex, direction) => {
+    const newGames = [...games];
+    const targetIndex = direction === 'up' ? gameIndex - 1 : gameIndex + 1;
+    
+    if (targetIndex < 0 || targetIndex >= newGames.length) return;
+    
+    [newGames[gameIndex], newGames[targetIndex]] = [newGames[targetIndex], newGames[gameIndex]];
+    setGames(newGames);
+  };
+
+  return (
+    <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-xl font-semibold flex items-center space-x-2">
+          <span>🎮</span>
+          <span>Oyun Yönetimi ({games.length})</span>
+        </h3>
+        <div className="flex space-x-3">
+          <button
+            onClick={() => setShowAddGame(!showAddGame)}
+            className="px-4 py-2 bg-green-600/20 hover:bg-green-600/30 text-green-400 rounded-lg transition-all duration-200 border border-green-600/30 hover:border-green-600/50"
+          >
+            ➕ Yeni Oyun
+          </button>
+          <button
+            onClick={updateGridOrder}
+            disabled={loading}
+            className="px-4 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg transition-all duration-200 border border-blue-600/30 hover:border-blue-600/50 disabled:opacity-50"
+          >
+            💾 Sıralamayı Kaydet
+          </button>
+        </div>
+      </div>
+
+      {loading && (
+        <div className="text-center py-4">
+          <div className="animate-spin w-6 h-6 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+        </div>
+      )}
+
+      {/* Yeni Oyun Ekleme Formu */}
+      {showAddGame && (
+        <div className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30 mb-6">
+          <h4 className="text-lg font-medium mb-4">Yeni Oyun Ekle</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Oyun ID *</label>
+              <input
+                type="text"
+                value={newGame.game_id}
+                onChange={(e) => setNewGame({ ...newGame, game_id: e.target.value })}
+                placeholder="ornek_oyun_id"
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Oyun Adı *</label>
+              <input
+                type="text"
+                value={newGame.name}
+                onChange={(e) => setNewGame({ ...newGame, name: e.target.value })}
+                placeholder="Oyun Adı"
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Görsel URL</label>
+              <input
+                type="url"
+                value={newGame.image}
+                onChange={(e) => setNewGame({ ...newGame, image: e.target.value })}
+                placeholder="https://example.com/image.jpg"
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Grid Sırası</label>
+              <input
+                type="number"
+                value={newGame.grid_order}
+                onChange={(e) => setNewGame({ ...newGame, grid_order: parseInt(e.target.value) || 0 })}
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium mb-2">Açıklama</label>
+              <textarea
+                value={newGame.description}
+                onChange={(e) => setNewGame({ ...newGame, description: e.target.value })}
+                placeholder="Oyun açıklaması..."
+                rows="3"
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none resize-none"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end space-x-3 mt-4">
+            <button
+              onClick={() => {
+                setShowAddGame(false);
+                setNewGame({ game_id: '', name: '', image: '', description: '', grid_order: 0 });
+              }}
+              className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+            >
+              İptal
+            </button>
+            <button
+              onClick={addGame}
+              disabled={loading}
+              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50"
+            >
+              Ekle
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Oyunlar Listesi */}
+      <div className="space-y-4">
+        {games.map((game, index) => (
+          <div key={game.game_id} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
+            {editingGame === game.game_id ? (
+              // Düzenleme Modu
+              <GameEditForm 
+                game={game} 
+                onSave={(data) => updateGame(game.game_id, data)}
+                onCancel={() => setEditingGame(null)}
+                loading={loading}
+              />
+            ) : (
+              // Görüntüleme Modu
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <div className="flex flex-col space-y-1">
+                    <button
+                      onClick={() => moveGame(index, 'up')}
+                      disabled={index === 0}
+                      className="text-blue-400 hover:text-blue-300 disabled:text-gray-600 disabled:cursor-not-allowed"
+                    >
+                      ⬆️
+                    </button>
+                    <button
+                      onClick={() => moveGame(index, 'down')}
+                      disabled={index === games.length - 1}
+                      className="text-blue-400 hover:text-blue-300 disabled:text-gray-600 disabled:cursor-not-allowed"
+                    >
+                      ⬇️
+                    </button>
+                  </div>
+                  
+                  {game.image && (
+                    <img 
+                      src={game.image} 
+                      alt={game.name}
+                      className="w-16 h-16 object-cover rounded-lg"
+                    />
+                  )}
+                  
+                  <div>
+                    <h4 className="text-lg font-medium">{game.name}</h4>
+                    <p className="text-sm text-gray-400">ID: {game.game_id}</p>
+                    <p className="text-sm text-gray-300">{game.description}</p>
+                    <p className="text-xs text-gray-500">Sıra: {game.grid_order}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => setEditingGame(game.game_id)}
+                    className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg transition-all duration-200 border border-blue-600/30 hover:border-blue-600/50"
+                  >
+                    ✏️ Düzenle
+                  </button>
+                  <button
+                    onClick={() => deleteGame(game.game_id, game.name)}
+                    className="px-3 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-all duration-200 border border-red-600/30 hover:border-red-600/50"
+                  >
+                    🗑️ Sil
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Oyun Düzenleme Formu
+const GameEditForm = ({ game, onSave, onCancel, loading }) => {
+  const [formData, setFormData] = useState({
+    name: game.name || '',
+    image: game.image || '',
+    description: game.description || '',
+    grid_order: game.grid_order || 0
+  });
+
+  const handleSave = () => {
+    if (!formData.name.trim()) {
+      alert('Oyun adı gerekli!');
+      return;
+    }
+    onSave(formData);
+  };
+
+  return (
+    <div className="space-y-4">
+      <h4 className="text-lg font-medium">"{game.name}" Düzenle</h4>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium mb-2">Oyun Adı *</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">Grid Sırası</label>
+          <input
+            type="number"
+            value={formData.grid_order}
+            onChange={(e) => setFormData({ ...formData, grid_order: parseInt(e.target.value) || 0 })}
+            className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none"
+          />
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium mb-2">Görsel URL</label>
+          <input
+            type="url"
+            value={formData.image}
+            onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+            className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none"
+          />
+          {formData.image && (
+            <img 
+              src={formData.image} 
+              alt="Önizleme"
+              className="mt-2 w-32 h-32 object-cover rounded-lg"
+            />
+          )}
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium mb-2">Açıklama</label>
+          <textarea
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            rows="3"
+            className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none resize-none"
+          />
+        </div>
+      </div>
+      <div className="flex justify-end space-x-3">
+        <button
+          onClick={onCancel}
+          className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+        >
+          İptal
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={loading}
+          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50"
+        >
+          Kaydet
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // Category Management Component
 const CategoryManagement = ({ games, selectedGame, setSelectedGame, token, onRefresh }) => {
   const [editingSubtopic, setEditingSubtopic] = useState(null);
