@@ -117,11 +117,23 @@ function App() {
   const [currentView, setCurrentView] = useState('home');
   const [selectedGame, setSelectedGame] = useState(null);
   const [selectedSubtopic, setSelectedSubtopic] = useState(null);
+  const headerRef = useRef();
+
+  // Function to refresh unread count from MessagesPage
+  const refreshUnreadCount = () => {
+    if (headerRef.current && headerRef.current.loadUnreadMessageCount) {
+      headerRef.current.loadUnreadMessageCount();
+    }
+  };
 
   return (
     <AuthProvider>
       <div className="min-h-screen bg-gray-900 text-white">
-        <Header setCurrentView={setCurrentView} currentView={currentView} />
+        <Header 
+          ref={headerRef}
+          setCurrentView={setCurrentView} 
+          currentView={currentView} 
+        />
         
         <main className="container mx-auto px-4 py-8">
           {currentView === 'home' && (
@@ -141,7 +153,7 @@ function App() {
             />
           )}
           {currentView === 'profile' && <ProfilePage />}
-          {currentView === 'messages' && <MessagesPage />}
+          {currentView === 'messages' && <MessagesPage refreshUnreadCount={refreshUnreadCount} />}
           {currentView === 'admin' && <AdminPage />}
         </main>
       </div>
