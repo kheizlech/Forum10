@@ -308,7 +308,6 @@ const Header = ({ setCurrentView, currentView }) => {
 const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showCreateTopic, setShowCreateTopic] = useState(false);
   const { user } = useAuth();
 
   // Oyunları backend'den yükle
