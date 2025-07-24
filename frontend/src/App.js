@@ -179,6 +179,13 @@ const Header = ({ setCurrentView, currentView }) => {
                   text="Profil"
                 />
                 
+                <NavButton 
+                  onClick={() => setCurrentView('messages')}
+                  isActive={currentView === 'messages'}
+                  icon="💬"
+                  text="Mesajlar"
+                />
+                
                 {user.role === 'admin' && (
                   <NavButton 
                     onClick={() => setCurrentView('admin')}
