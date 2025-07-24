@@ -3493,12 +3493,20 @@ const MessagesPage = ({ refreshUnreadCount }) => {
 
   // Scroll to bottom when new messages arrive
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
+  // Only scroll to bottom for new messages, not when opening conversations
+  const [shouldScrollToBottom, setShouldScrollToBottom] = useState(false);
+
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (shouldScrollToBottom && messages.length > 0) {
+      scrollToBottom();
+      setShouldScrollToBottom(false);
+    }
+  }, [messages, shouldScrollToBottom]);
 
   // Initialize messaging system
   useEffect(() => {
