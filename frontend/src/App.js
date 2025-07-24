@@ -323,6 +323,7 @@ const Header = ({ setCurrentView, currentView }) => {
                     isActive={currentView === 'messages'}
                     icon="💬"
                     text="Mesajlar"
+                    badge={unreadMessageCount}
                   />
                   
                   {user.role === 'admin' && (
