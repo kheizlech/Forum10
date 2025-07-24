@@ -1087,6 +1087,258 @@ async def update_grid_settings(grid_data: dict, current_user = Depends(verify_to
     
     return {"message": "Grid sıralaması başarıyla güncellendi"}
 
+# ============= MESSAGING SYSTEM API ENDPOINTS =============
+
+# WebSocket endpoint for real-time messaging
+@app.websocket("/ws/{user_id}")
+async def websocket_endpoint(websocket: WebSocket, user_id: str, token: str = None):
+    if not token:
+        await websocket.close(code=4001, reason="Token required")
+        return
+        
+    user = await verify_websocket_token(token)
+    if not user or user["user_id"] != user_id:
+        await websocket.close(code=4001, reason="Invalid token")
+        return
+        
+    await manager.connect(websocket, user_id)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            message_data = json.loads(data)
+            
+            if message_data.get("type") == "ping":
+                await websocket.send_text(json.dumps({"type": "pong"}))
+            
+    except WebSocketDisconnect:
+        await manager.disconnect_user(user_id)
+
+# Send a message
+@app.post("/api/messages/send")
+async def send_message(message_data: MessageCreate, current_user = Depends(verify_token)):
+    # Verify recipient exists
+    recipient = users_collection.find_one({"user_id": message_data.recipient_id})
+    if not recipient:
+        raise HTTPException(status_code=404, detail="Recipient not found")
+    
+    # Create message
+    message_id = str(uuid.uuid4())
+    new_message = {
+        "message_id": message_id,
+        "sender_id": current_user["user_id"],
+        "recipient_id": message_data.recipient_id,
+        "content": message_data.content,
+        "image": message_data.image,
+        "timestamp": datetime.utcnow(),
+        "read": False
+    }
+    
+    # Save to database
+    messages_collection.insert_one(new_message)
+    
+    # Send real-time notification to recipient
+    notification_message = {
+        "type": "new_message",
+        "message": {
+            "message_id": message_id,
+            "sender_id": current_user["user_id"],
+            "sender_username": current_user["username"],
+            "content": message_data.content,
+            "image": message_data.image,
+            "timestamp": new_message["timestamp"].isoformat()
+        }
+    }
+    
+    await manager.send_personal_message(notification_message, message_data.recipient_id)
+    
+    # Create notification record
+    notification = {
+        "notification_id": str(uuid.uuid4()),
+        "user_id": message_data.recipient_id,
+        "type": "message",
+        "title": f"{current_user['username']} mesaj gönderdi",
+        "message": message_data.content[:50] + "..." if len(message_data.content) > 50 else message_data.content,
+        "read": False,
+        "created_at": datetime.utcnow(),
+        "related_id": message_id
+    }
+    notifications_collection.insert_one(notification)
+    
+    return {"message": "Message sent successfully", "message_id": message_id}
+
+# Get conversation between two users
+@app.get("/api/messages/conversation/{user_id}")
+async def get_conversation(user_id: str, current_user = Depends(verify_token)):
+    # Verify the other user exists
+    other_user = users_collection.find_one({"user_id": user_id})
+    if not other_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get messages between users
+    messages = list(messages_collection.find({
+        "$or": [
+            {"sender_id": current_user["user_id"], "recipient_id": user_id},
+            {"sender_id": user_id, "recipient_id": current_user["user_id"]}
+        ]
+    }, {"_id": 0}).sort("timestamp", 1))
+    
+    # Mark messages as read
+    messages_collection.update_many(
+        {"sender_id": user_id, "recipient_id": current_user["user_id"], "read": False},
+        {"$set": {"read": True}}
+    )
+    
+    # Format messages for response
+    formatted_messages = []
+    for msg in messages:
+        formatted_messages.append({
+            "message_id": msg["message_id"],
+            "sender_id": msg["sender_id"],
+            "recipient_id": msg["recipient_id"],
+            "content": msg["content"],
+            "image": msg.get("image"),
+            "timestamp": msg["timestamp"].isoformat(),
+            "read": msg["read"]
+        })
+    
+    return {
+        "user": {
+            "user_id": other_user["user_id"],
+            "username": other_user["username"]
+        },
+        "messages": formatted_messages
+    }
+
+# Get all conversations for current user
+@app.get("/api/messages/conversations")
+async def get_conversations(current_user = Depends(verify_token)):
+    user_id = current_user["user_id"]
+    
+    # Get all unique conversation partners
+    pipeline = [
+        {
+            "$match": {
+                "$or": [
+                    {"sender_id": user_id},
+                    {"recipient_id": user_id}
+                ]
+            }
+        },
+        {
+            "$sort": {"timestamp": -1}
+        },
+        {
+            "$group": {
+                "_id": {
+                    "$cond": [
+                        {"$eq": ["$sender_id", user_id]},
+                        "$recipient_id",
+                        "$sender_id"
+                    ]
+                },
+                "last_message": {"$first": "$content"},
+                "last_message_time": {"$first": "$timestamp"},
+                "last_sender": {"$first": "$sender_id"}
+            }
+        }
+    ]
+    
+    conversations = list(messages_collection.aggregate(pipeline))
+    
+    # Get user details and unread counts
+    formatted_conversations = []
+    for conv in conversations:
+        other_user_id = conv["_id"]
+        other_user = users_collection.find_one({"user_id": other_user_id})
+        
+        if other_user:
+            # Count unread messages from this user
+            unread_count = messages_collection.count_documents({
+                "sender_id": other_user_id,
+                "recipient_id": user_id,
+                "read": False
+            })
+            
+            formatted_conversations.append({
+                "user_id": other_user["user_id"],
+                "username": other_user["username"],
+                "last_message": conv["last_message"],
+                "last_message_time": conv["last_message_time"].isoformat(),
+                "unread_count": unread_count,
+                "online": other_user_id in manager.online_users
+            })
+    
+    # Sort by last message time
+    formatted_conversations.sort(key=lambda x: x["last_message_time"], reverse=True)
+    
+    return formatted_conversations
+
+# Get all users for messaging (exclude current user)
+@app.get("/api/messages/users")
+async def get_users_for_messaging(current_user = Depends(verify_token)):
+    users = list(users_collection.find(
+        {"user_id": {"$ne": current_user["user_id"]}},
+        {"_id": 0, "user_id": 1, "username": 1}
+    ))
+    
+    # Add online status
+    for user in users:
+        user["online"] = user["user_id"] in manager.online_users
+    
+    return users
+
+# Get notifications for current user
+@app.get("/api/notifications")
+async def get_notifications(current_user = Depends(verify_token)):
+    notifications = list(notifications_collection.find(
+        {"user_id": current_user["user_id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).limit(50))
+    
+    # Format timestamps
+    for notif in notifications:
+        notif["created_at"] = notif["created_at"].isoformat()
+    
+    return notifications
+
+# Mark notification as read
+@app.put("/api/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, current_user = Depends(verify_token)):
+    result = notifications_collection.update_one(
+        {"notification_id": notification_id, "user_id": current_user["user_id"]},
+        {"$set": {"read": True}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    
+    return {"message": "Notification marked as read"}
+
+# Mark all notifications as read
+@app.put("/api/notifications/read-all")
+async def mark_all_notifications_read(current_user = Depends(verify_token)):
+    notifications_collection.update_many(
+        {"user_id": current_user["user_id"], "read": False},
+        {"$set": {"read": True}}
+    )
+    
+    return {"message": "All notifications marked as read"}
+
+# Get online users
+@app.get("/api/messages/online-users")
+async def get_online_users(current_user = Depends(verify_token)):
+    online_user_ids = list(manager.online_users)
+    
+    if not online_user_ids:
+        return []
+    
+    online_users = list(users_collection.find(
+        {"user_id": {"$in": online_user_ids}},
+        {"_id": 0, "user_id": 1, "username": 1}
+    ))
+    
+    return online_users
+
 # Initialize demo data on startup
 @app.on_event("startup")
 async def startup_event():
