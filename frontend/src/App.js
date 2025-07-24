@@ -3555,6 +3555,7 @@ const MessagesPage = ({ refreshUnreadCount }) => {
               timestamp: data.message.timestamp,
               read: data.message.sender_id === user.user_id
             }]);
+            setShouldScrollToBottom(true); // Trigger scroll for real-time message
           }
           
           // Refresh conversations to update unread counts
