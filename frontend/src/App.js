@@ -2369,26 +2369,49 @@ const GameEditForm = ({ game, onSave, onCancel, loading }) => {
               />
             </div>
             
-            {/* File Upload */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">Veya Dosya Yükle</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUploadForEdit(e)}
-                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-blue-600 file:text-white hover:file:bg-blue-700"
-              />
+            {/* Drag & Drop Area */}
+            <div
+              onDragOver={handleDragOver}
+              onDragEnter={handleDragEnter}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className="w-full p-6 border-2 border-dashed border-gray-500 rounded-lg text-center hover:border-blue-500 hover:bg-gray-700/30 transition-all duration-200 cursor-pointer"
+            >
+              <div className="space-y-2">
+                <div className="text-2xl">📁</div>
+                <p className="text-sm text-gray-400">Görseli buraya sürükleyip bırakın</p>
+                <p className="text-xs text-gray-500">veya</p>
+                <label className="inline-block px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg cursor-pointer transition-colors">
+                  Dosya Seç
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUploadForEdit}
+                    className="hidden"
+                  />
+                </label>
+                <p className="text-xs text-gray-500">Maksimum 5MB</p>
+              </div>
             </div>
             
             {/* Image Preview */}
             {formData.image && (
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Önizleme</label>
-                <img 
-                  src={formData.image} 
-                  alt="Önizleme"
-                  className="w-32 h-32 object-cover rounded-lg border border-gray-500"
-                />
+                <div className="relative inline-block">
+                  <img 
+                    src={formData.image} 
+                    alt="Önizleme"
+                    className="w-32 h-32 object-cover rounded-lg border border-gray-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, image: '' })}
+                    className="absolute -top-2 -right-2 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center text-xs"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
             )}
           </div>
