@@ -2273,24 +2273,55 @@ const GameEditForm = ({ game, onSave, onCancel, loading }) => {
   const handleImageUploadForEdit = (event) => {
     const file = event.target.files[0];
     if (file) {
-      // Dosya boyutu kontrolü (5MB limit)
-      if (file.size > 5 * 1024 * 1024) {
-        alert('Dosya boyutu 5MB\'dan küçük olmalıdır!');
-        return;
-      }
+      processImageFileForEdit(file);
+    }
+  };
 
-      // Dosya türü kontrolü
-      if (!file.type.startsWith('image/')) {
-        alert('Lütfen sadece resim dosyası seçin!');
-        return;
-      }
+  // Dosya işleme fonksiyonu
+  const processImageFileForEdit = (file) => {
+    // Dosya boyutu kontrolü (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Dosya boyutu 5MB\'dan küçük olmalıdır!');
+      return;
+    }
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const base64 = e.target.result;
-        setFormData(prev => ({ ...prev, image: base64 }));
-      };
-      reader.readAsDataURL(file);
+    // Dosya türü kontrolü
+    if (!file.type.startsWith('image/')) {
+      alert('Lütfen sadece resim dosyası seçin!');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target.result;
+      setFormData(prev => ({ ...prev, image: base64 }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Drag & Drop handlers
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      processImageFileForEdit(files[0]);
     }
   };
 
