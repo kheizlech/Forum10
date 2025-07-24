@@ -71,6 +71,13 @@ class InventoryItem(BaseModel):
     rarity: str
     image: Optional[str] = None  # Base64 encoded image
 
+class GameModel(BaseModel):
+    game_id: str
+    name: str
+    image: Optional[str] = None  # Image URL
+    description: Optional[str] = None
+    grid_order: Optional[int] = 0
+
 # Helper functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
