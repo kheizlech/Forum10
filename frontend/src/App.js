@@ -1716,6 +1716,27 @@ const AdminPage = () => {
     }
   };
 
+  const handleImageUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        alert('Resim dosyası 5MB\'dan küçük olmalıdır');
+        return;
+      }
+      
+      if (!file.type.startsWith('image/')) {
+        alert('Lütfen geçerli bir resim dosyası seçin');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setEditTopicData({...editTopicData, image: e.target.result});
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   if (!user || user.role !== 'admin') {
     return (
       <div className="text-center py-12">
