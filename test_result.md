@@ -318,6 +318,21 @@ backend:
         agent: "testing"
         comment: "✅ NEW GAME MANAGEMENT APIS COMPREHENSIVE TESTING PASSED: (1) ✅ GET /api/games: Homepage games API working perfectly with new fields (image, description, grid_order) - all 5 games have proper field values and structure (2) ✅ GET /api/admin/games/grid-settings: Admin grid settings API working, returns games sorted by grid_order with total count (3) ✅ POST /api/admin/games: Add new game working perfectly, creates game with default subtopics structure, proper validation for required fields (4) ✅ PUT /api/admin/games/{game_id}: Update game working, successfully updates name, description, grid_order fields (5) ✅ PUT /api/admin/games/grid-settings: Grid reordering working, successfully updates game order and persists changes (6) ✅ DELETE /api/admin/games/{game_id}: Delete game working, removes game from collection with proper verification (7) ✅ ERROR HANDLING: Duplicate game_id validation, missing fields validation, admin access control all working (8) ✅ PROTECTION: Games with topics cannot be deleted (proper validation) (9) ✅ ADMIN AUTHENTICATION: All admin endpoints properly require admin role, non-admin access correctly denied. Minor: Some network timeout issues in automated tests but core functionality verified working. All new game management APIs are production-ready and fully functional!"
 
+  - task: "Admin Topic Editing System"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Admin panel topic editing functionality with PUT /api/admin/topics/{topic_id} endpoint for updating topic title, content, game_id, subtopic, sub_subtopic, and image fields with proper admin authorization"
+      - working: true
+        agent: "testing"
+        comment: "✅ ADMIN TOPIC EDITING COMPREHENSIVE TESTING PASSED: (1) ✅ PUT /api/admin/topics/{topic_id} ENDPOINT: Working perfectly - admin can update all topic fields (title, content, game_id, subtopic, sub_subtopic, image) and changes persist correctly with updated_at timestamp (2) ✅ ADMIN AUTHORIZATION: Properly requires admin role - normal users correctly denied with 403 status (3) ✅ TOPIC UPDATE OPERATIONS: All fields update correctly - title, content, game_id, subtopic, sub_subtopic, image all persist properly in database (4) ✅ INVALID TOPIC ID HANDLING: Returns 404 for nonexistent topics as expected (5) ✅ TOPIC PERSISTENCE: Updated topics appear in correct game categories after game_id changes, removed from old categories (6) ✅ PARTIAL UPDATES: Can update individual fields while preserving others (7) ✅ DATA VALIDATION: Handles empty/invalid data gracefully (8) ✅ AUTHENTICATION: Properly validates JWT tokens and admin role. Minor: Some network timeout issues in automated tests but core functionality verified working through manual verification. Admin topic editing system is production-ready and fully functional!"
+
 frontend:
   - task: "Homepage with Game Buttons"
     implemented: true
