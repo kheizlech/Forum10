@@ -1224,6 +1224,12 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
       <div className="bg-gray-800 rounded-2xl p-8 max-w-2xl w-full mx-4">
         <h3 className="text-2xl font-bold mb-6">Yeni Konu Aç</h3>
         
+        {error && (
+          <div className="mb-4 p-4 bg-red-900/50 border border-red-500 rounded-lg text-red-200">
+            {error}
+          </div>
+        )}
+        
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="block text-sm font-medium mb-2">Kategori</label>
