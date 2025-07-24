@@ -361,6 +361,19 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         <p className="text-xl text-gray-300 mb-8">
           Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!
         </p>
+        
+        {/* Yeni Konu Aç Butonu - Sadece kayıtlı kullanıcılar için */}
+        {user && (
+          <div className="mb-8">
+            <button
+              onClick={() => setShowCreateTopic(true)}
+              className="px-8 py-4 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center space-x-3 mx-auto shadow-lg shadow-green-500/25 font-semibold text-lg"
+            >
+              <span className="text-2xl">📝</span>
+              <span>Yeni Konu Aç</span>
+            </button>
+          </div>
+        )}
       </section>
 
       {loading ? (
