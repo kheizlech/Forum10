@@ -3942,7 +3942,8 @@ const MessagesPage = ({ refreshUnreadCount }) => {
                           </div>
                         </div>
                       </div>
-                    ))
+                      ))}
+                    </div>
                   )}
                   <div ref={messagesEndRef} />
                 </div>
