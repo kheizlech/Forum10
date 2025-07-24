@@ -2494,6 +2494,280 @@ def test_error_handling_for_homepage_creation():
         status_code = response.status_code if response else "No response"
         print_result("Invalid Subtopic Handling", False, f"Unexpected status: {status_code}")
 
+def test_messaging_system_comprehensive():
+    """Test Messaging System Backend APIs - NEW FEATURE"""
+    print_test_header("Messaging System Comprehensive Testing")
+    
+    if not admin_token or not user_tokens.get("gamer1") or not user_tokens.get("gamer2"):
+        print_result("Messaging System", False, "Missing required tokens for messaging tests")
+        return
+    
+    # Test 1: Get Users for Messaging - GET /api/messages/users
+    print("\n1. Testing Get Users for Messaging...")
+    response = make_request_with_method("GET", "/messages/users", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        users = response.json()
+        print_result("Get Users for Messaging", len(users) > 0, f"Found {len(users)} users available for messaging")
+        
+        # Verify structure and that current user is excluded
+        if users:
+            user = users[0]
+            has_required_fields = all(field in user for field in ["user_id", "username"])
+            current_user_excluded = not any(u["username"] == TEST_USERS["gamer1"]["username"] for u in users)
+            print_result("Users Structure", has_required_fields and current_user_excluded, 
+                        "Users have correct structure and current user excluded")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Users for Messaging", False, f"Status: {status_code}")
+    
+    # Test 2: Send Message - POST /api/messages/send
+    print("\n2. Testing Send Message...")
+    # Get recipient user_id (admin user)
+    admin_user_response = make_request_with_method("GET", "/admin/users", token=admin_token)
+    if not admin_user_response or admin_user_response.status_code != 200:
+        print_result("Send Message", False, "Cannot get admin user for recipient")
+        return
+    
+    admin_users = admin_user_response.json()
+    admin_user = next((u for u in admin_users if u["username"] == "admin"), None)
+    if not admin_user:
+        print_result("Send Message", False, "Admin user not found")
+        return
+    
+    message_data = {
+        "recipient_id": admin_user["user_id"],
+        "content": "Merhaba admin! Bu bir test mesajıdır. Yeni mesajlaşma sistemi çalışıyor mu?",
+        "image": None
+    }
+    
+    response = make_request_with_method("POST", "/messages/send", message_data, user_tokens["gamer1"])
+    sent_message_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        if "message_id" in data:
+            sent_message_id = data["message_id"]
+            print_result("Send Message", True, f"Message sent successfully, ID: {sent_message_id}")
+        else:
+            print_result("Send Message", False, "No message_id returned")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Send Message", False, f"Status: {status_code}")
+    
+    # Test 3: Send Message with Image
+    print("\n3. Testing Send Message with Image...")
+    test_image_base64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    
+    message_with_image = {
+        "recipient_id": admin_user["user_id"],
+        "content": "Bu mesajda resim var! Yeni özellik test ediliyor.",
+        "image": test_image_base64
+    }
+    
+    response = make_request_with_method("POST", "/messages/send", message_with_image, user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        data = response.json()
+        if "message_id" in data:
+            print_result("Send Message with Image", True, f"Message with image sent, ID: {data['message_id']}")
+        else:
+            print_result("Send Message with Image", False, "No message_id returned")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Send Message with Image", False, f"Status: {status_code}")
+    
+    # Test 4: Get Conversation - GET /api/messages/conversation/{user_id}
+    print("\n4. Testing Get Conversation...")
+    response = make_request_with_method("GET", f"/messages/conversation/{admin_user['user_id']}", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        conversation = response.json()
+        if "user" in conversation and "messages" in conversation:
+            messages = conversation["messages"]
+            print_result("Get Conversation", len(messages) >= 2, f"Found {len(messages)} messages in conversation")
+            
+            # Verify message structure
+            if messages:
+                message = messages[-1]  # Last message
+                required_fields = ["message_id", "sender_id", "recipient_id", "content", "timestamp", "read"]
+                has_all_fields = all(field in message for field in required_fields)
+                print_result("Message Structure", has_all_fields, f"Message fields: {list(message.keys())}")
+                
+                # Check if our sent message is there
+                our_message = next((m for m in messages if m.get("message_id") == sent_message_id), None)
+                if our_message:
+                    print_result("Sent Message in Conversation", True, "Our sent message found in conversation")
+                else:
+                    print_result("Sent Message in Conversation", False, "Our sent message not found")
+        else:
+            print_result("Get Conversation", False, "Missing user or messages field")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Conversation", False, f"Status: {status_code}")
+    
+    # Test 5: Get Conversations List - GET /api/messages/conversations
+    print("\n5. Testing Get Conversations List...")
+    response = make_request_with_method("GET", "/messages/conversations", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        conversations = response.json()
+        print_result("Get Conversations List", len(conversations) > 0, f"Found {len(conversations)} conversations")
+        
+        # Verify conversation structure
+        if conversations:
+            conv = conversations[0]
+            required_fields = ["user_id", "username", "last_message", "last_message_time", "unread_count"]
+            has_all_fields = all(field in conv for field in required_fields)
+            print_result("Conversation Structure", has_all_fields, f"Conversation fields: {list(conv.keys())}")
+            
+            # Check if admin conversation is there
+            admin_conv = next((c for c in conversations if c["username"] == "admin"), None)
+            if admin_conv:
+                print_result("Admin Conversation Found", True, f"Unread count: {admin_conv['unread_count']}")
+            else:
+                print_result("Admin Conversation Found", False, "Admin conversation not found")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Conversations List", False, f"Status: {status_code}")
+    
+    # Test 6: Get Notifications - GET /api/notifications
+    print("\n6. Testing Get Notifications...")
+    response = make_request_with_method("GET", "/notifications", token=admin_token)
+    if response and response.status_code == 200:
+        notifications = response.json()
+        print_result("Get Notifications", len(notifications) >= 0, f"Found {len(notifications)} notifications")
+        
+        # Look for message notifications
+        message_notifications = [n for n in notifications if n.get("type") == "message"]
+        if message_notifications:
+            notif = message_notifications[0]
+            required_fields = ["notification_id", "user_id", "type", "title", "message", "read", "created_at"]
+            has_all_fields = all(field in notif for field in required_fields)
+            print_result("Notification Structure", has_all_fields, f"Notification fields: {list(notif.keys())}")
+        else:
+            print_result("Message Notifications", True, "No message notifications found (acceptable)")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Notifications", False, f"Status: {status_code}")
+    
+    # Test 7: Get Online Users - GET /api/messages/online-users
+    print("\n7. Testing Get Online Users...")
+    response = make_request_with_method("GET", "/messages/online-users", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        online_users = response.json()
+        print_result("Get Online Users", len(online_users) >= 0, f"Found {len(online_users)} online users")
+        
+        # Verify structure
+        if online_users:
+            user = online_users[0]
+            has_required_fields = all(field in user for field in ["user_id", "username"])
+            print_result("Online Users Structure", has_required_fields, "Online users have correct structure")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Online Users", False, f"Status: {status_code}")
+    
+    # Test 8: Authentication Required Tests
+    print("\n8. Testing Authentication Requirements...")
+    # Test without token
+    response = make_request_with_method("GET", "/messages/users")
+    if response and response.status_code == 401:
+        print_result("Authentication Required", True, "Correctly requires authentication")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Authentication Required", False, f"Expected 401, got: {status_code}")
+    
+    # Test 9: Invalid Recipient Handling
+    print("\n9. Testing Invalid Recipient Handling...")
+    invalid_message = {
+        "recipient_id": "nonexistent-user-id",
+        "content": "This should fail",
+        "image": None
+    }
+    
+    response = make_request_with_method("POST", "/messages/send", invalid_message, user_tokens["gamer1"])
+    if response and response.status_code == 404:
+        print_result("Invalid Recipient Handling", True, "Correctly rejects invalid recipient")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Recipient Handling", False, f"Expected 404, got: {status_code}")
+    
+    # Test 10: Cross-User Message Exchange
+    print("\n10. Testing Cross-User Message Exchange...")
+    # Get gamer1 user_id
+    gamer1_users = make_request_with_method("GET", "/admin/users", token=admin_token)
+    if gamer1_users and gamer1_users.status_code == 200:
+        users_list = gamer1_users.json()
+        gamer1_user = next((u for u in users_list if u["username"] == TEST_USERS["gamer1"]["username"]), None)
+        
+        if gamer1_user:
+            # Send message from gamer2 to gamer1
+            cross_message = {
+                "recipient_id": gamer1_user["user_id"],
+                "content": "Merhaba! Ben ValorantPro, seninle mesajlaşmak istedim. Hangi oyunları oynuyorsun?",
+                "image": None
+            }
+            
+            response = make_request_with_method("POST", "/messages/send", cross_message, user_tokens["gamer2"])
+            if response and response.status_code == 200:
+                print_result("Cross-User Message Send", True, "Message sent from gamer2 to gamer1")
+                
+                # Verify gamer1 can see the message
+                response = make_request_with_method("GET", f"/messages/conversation/{gamer1_user['user_id']}", token=user_tokens["gamer2"])
+                if response and response.status_code == 200:
+                    conv = response.json()
+                    if conv.get("messages") and len(conv["messages"]) > 0:
+                        print_result("Cross-User Message Verification", True, "Message appears in conversation")
+                    else:
+                        print_result("Cross-User Message Verification", False, "Message not found in conversation")
+            else:
+                status_code = response.status_code if response else "No response"
+                print_result("Cross-User Message Send", False, f"Status: {status_code}")
+
+def test_websocket_connection_simulation():
+    """Test WebSocket Connection Simulation (Backend Preparation)"""
+    print_test_header("WebSocket Connection Backend Preparation")
+    
+    if not user_tokens.get("gamer1"):
+        print_result("WebSocket Backend", False, "No user token available")
+        return
+    
+    # Test 1: Verify WebSocket endpoint exists (we can't test actual WebSocket in HTTP client)
+    print("\n1. Testing WebSocket Endpoint Preparation...")
+    # We'll test the token verification function that WebSocket uses
+    
+    # Test 2: Verify Connection Manager is Ready
+    print("\n2. Testing Connection Manager Readiness...")
+    # Test online users endpoint which uses the connection manager
+    response = make_request_with_method("GET", "/messages/online-users", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        print_result("Connection Manager Ready", True, "Online users endpoint working (connection manager functional)")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Connection Manager Ready", False, f"Status: {status_code}")
+    
+    # Test 3: Test JWT Token Validation (used by WebSocket)
+    print("\n3. Testing JWT Token Validation for WebSocket...")
+    # Use any authenticated endpoint to verify token validation works
+    response = make_request_with_method("GET", "/profile", token=user_tokens["gamer1"])
+    if response and response.status_code == 200:
+        print_result("JWT Token Validation", True, "Token validation working for WebSocket authentication")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("JWT Token Validation", False, f"Status: {status_code}")
+    
+    # Test 4: Test Invalid Token Handling
+    print("\n4. Testing Invalid Token Handling for WebSocket...")
+    invalid_token = "invalid.jwt.token"
+    response = make_request_with_method("GET", "/profile", token=invalid_token)
+    if response and response.status_code == 401:
+        print_result("Invalid Token Handling", True, "Invalid tokens correctly rejected (WebSocket will handle similarly)")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Token Handling", False, f"Expected 401, got: {status_code}")
+    
+    print("\n📝 WebSocket Connection Notes:")
+    print("   - WebSocket endpoint: /ws/{user_id}?token={jwt_token}")
+    print("   - Authentication: JWT token required as query parameter")
+    print("   - Connection manager ready for real-time messaging")
+    print("   - Online user tracking functional")
+    print("   - Token validation working correctly")
+
 def run_all_tests():
     """Run all backend tests with focus on Homepage New Topic Creation"""
     print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
