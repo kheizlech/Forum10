@@ -416,7 +416,24 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
       }
     };
 
+    const loadForumStats = async () => {
+      try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/forum-stats`);
+        if (response.ok) {
+          const statsData = await response.json();
+          setForumStats(statsData);
+        } else {
+          console.error('İstatistikler yüklenemedi');
+        }
+      } catch (error) {
+        console.error('İstatistikler yüklenirken hata:', error);
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
     loadGames();
+    loadForumStats();
   }, []);
 
   const handleGameClick = (game) => {
