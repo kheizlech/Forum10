@@ -861,6 +861,116 @@ async def update_sub_subtopic(game_id: str, subtopic: str, old_sub_subtopic: str
     
     return {"message": f"'{old_sub_subtopic}' alt kategorisi '{new_name}' olarak güncellendi"}
 
+# Oyun yönetimi API'leri
+@app.post("/api/admin/games")
+async def create_game(game_data: GameModel, current_user = Depends(verify_token)):
+    """Yeni oyun ekle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Oyun ID zaten var mı kontrol et
+    existing_game = games_collection.find_one({"game_id": game_data.game_id})
+    if existing_game:
+        raise HTTPException(status_code=400, detail="Bu oyun ID'si zaten mevcut")
+    
+    # Alt konular tanımı
+    sub_subtopics = {
+        "Pazar Alanı": ["Silah Satışı", "Zırh Satışı", "Aksesuar Satışı", "Takas Köşesi", "Müzayede"],
+        "Karakter": ["Stat Rehberi", "Class Karşılaştırma", "Build Önerileri", "Level Rehberi", "PvP Taktikleri"],
+        "Serverlar": ["Server Karşılaştırma", "Etkinlikler", "Guild Reklamları", "Server Haberleri", "Transfer"],
+        "Rehberler": ["Başlangıç Rehberi", "Profesyonel Rehberler", "Boss Rehberi", "Quest Rehberi", "Item Rehberi"],
+        "Duyurular": ["Resmi Duyurular", "Güncelleme Notları", "Etkinlik Duyuruları", "Bakım Bildirimleri", "Topluluk"]
+    }
+    
+    new_game = {
+        "game_id": game_data.game_id,
+        "name": game_data.name,
+        "image": game_data.image or "",
+        "description": game_data.description or "",
+        "grid_order": game_data.grid_order or 0,
+        "subtopics": ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"],
+        "sub_subtopics": sub_subtopics
+    }
+    
+    games_collection.insert_one(new_game)
+    return {"message": f"'{game_data.name}' oyunu başarıyla eklendi"}
+
+@app.put("/api/admin/games/{game_id}")
+async def update_game(game_id: str, game_data: dict, current_user = Depends(verify_token)):
+    """Oyun bilgilerini güncelle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    update_data = {}
+    if "name" in game_data and game_data["name"].strip():
+        update_data["name"] = game_data["name"].strip()
+    if "image" in game_data:
+        update_data["image"] = game_data["image"]
+    if "description" in game_data:
+        update_data["description"] = game_data["description"]
+    if "grid_order" in game_data:
+        update_data["grid_order"] = int(game_data["grid_order"])
+    
+    if update_data:
+        games_collection.update_one({"game_id": game_id}, {"$set": update_data})
+        return {"message": f"'{game_id}' oyunu başarıyla güncellendi"}
+    
+    return {"message": "Güncelleme yapılacak alan bulunamadı"}
+
+@app.delete("/api/admin/games/{game_id}")
+async def delete_game(game_id: str, current_user = Depends(verify_token)):
+    """Oyunu sil"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    # Bu oyuna ait konuları kontrol et
+    existing_topics = topics_collection.count_documents({"game_id": game_id})
+    if existing_topics > 0:
+        raise HTTPException(status_code=400, detail=f"Bu oyunda {existing_topics} konu var. Önce konuları silin veya taşıyın.")
+    
+    # Oyunu sil
+    games_collection.delete_one({"game_id": game_id})
+    return {"message": f"'{game['name']}' oyunu başarıyla silindi"}
+
+@app.get("/api/admin/games/grid-settings")
+async def get_grid_settings(current_user = Depends(verify_token)):
+    """Grid ayarlarını getir"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Mevcut oyunların grid order bilgilerini getir
+    games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
+    return {
+        "games": games,
+        "total_games": len(games)
+    }
+
+@app.put("/api/admin/games/grid-settings")
+async def update_grid_settings(grid_data: dict, current_user = Depends(verify_token)):
+    """Grid ayarlarını güncelle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    game_orders = grid_data.get("game_orders", [])
+    
+    for order_data in game_orders:
+        games_collection.update_one(
+            {"game_id": order_data["game_id"]},
+            {"$set": {"grid_order": order_data["order"]}}
+        )
+    
+    return {"message": "Grid sıralaması başarıyla güncellendi"}
+
 # Initialize demo data on startup
 @app.on_event("startup")
 async def startup_event():
