@@ -36,6 +36,8 @@ games_collection = db.games
 topics_collection = db.topics
 posts_collection = db.posts
 inventory_collection = db.inventory
+messages_collection = db.messages
+notifications_collection = db.notifications
 
 # JWT settings
 SECRET_KEY = "your-secret-key-here"
