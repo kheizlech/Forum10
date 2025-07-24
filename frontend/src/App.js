@@ -3888,9 +3888,11 @@ const MessagesPage = ({ refreshUnreadCount }) => {
                     </div>
                     <button
                       onClick={() => setActiveConversation(null)}
-                      className="text-gray-400 hover:text-white transition-colors"
+                      className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg text-sm transition-colors flex items-center space-x-1"
+                      title="Sohbeti Kapat"
                     >
-                      ✕
+                      <span>✕</span>
+                      <span>Kapat</span>
                     </button>
                   </div>
                 </div>
