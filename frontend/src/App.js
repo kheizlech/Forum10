@@ -1774,6 +1774,14 @@ const AdminPage = () => {
               onRefresh={loadAdminData}
             />
           )}
+
+          {/* Games Tab */}
+          {activeTab === 'games' && (
+            <GamesManagement 
+              token={token}
+              onRefresh={loadAdminData}
+            />
+          )}
         </div>
       )}
     </div>
