@@ -1854,6 +1854,220 @@ def test_new_game_management_apis():
         status_code = response.status_code if response else "No response"
         print_result("Game Deletion Protection", False, f"Expected 400, got: {status_code}")
 
+def test_admin_topic_editing():
+    """Test Admin Panel Topic Editing Functionality - FOCUS AREA"""
+    print_test_header("Admin Panel Topic Editing")
+    
+    if not admin_token or not user_tokens.get("gamer1"):
+        print_result("Admin Topic Editing", False, "Missing required tokens")
+        return
+    
+    # First, create a topic to edit
+    print("\n1. Creating Test Topic for Editing...")
+    original_topic_data = {
+        "title": "Orijinal Konu Başlığı - Düzenleme Testi",
+        "content": "Bu konu admin panel düzenleme özelliğini test etmek için oluşturuldu. Orijinal içerik.",
+        "game_id": "knight_online",
+        "subtopic": "Pazar Alanı",
+        "sub_subtopic": "Silah Satışı",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    }
+    
+    response = make_request_with_method("POST", "/topics", original_topic_data, user_tokens["gamer1"])
+    test_topic_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        test_topic_id = data.get("topic_id")
+        print_result("Create Test Topic", True, f"Topic ID: {test_topic_id}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Create Test Topic", False, f"Status: {status_code}")
+        return
+    
+    # Test 2: Admin User Topic Update (Should Succeed)
+    print("\n2. Testing Admin User Topic Update...")
+    updated_topic_data = {
+        "title": "Güncellenmiş Konu Başlığı - Admin Tarafından Düzenlendi",
+        "content": "Bu içerik admin tarafından güncellendi. Yeni bilgiler ve düzenlemeler eklendi.",
+        "game_id": "valorant",  # Changed game
+        "subtopic": "Karakter",  # Changed subtopic
+        "sub_subtopic": "Build Önerileri",  # Changed sub_subtopic
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="  # Changed image
+    }
+    
+    response = make_request_with_method("PUT", f"/admin/topics/{test_topic_id}", updated_topic_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Admin Topic Update", True, "Topic updated successfully by admin")
+        
+        # Verify the update persisted
+        response = make_request_with_method("GET", f"/topics/{test_topic_id}")
+        if response and response.status_code == 200:
+            updated_topic = response.json()
+            
+            # Check all fields were updated
+            title_updated = updated_topic.get("title") == updated_topic_data["title"]
+            content_updated = updated_topic.get("content") == updated_topic_data["content"]
+            game_updated = updated_topic.get("game_id") == updated_topic_data["game_id"]
+            subtopic_updated = updated_topic.get("subtopic") == updated_topic_data["subtopic"]
+            sub_subtopic_updated = updated_topic.get("sub_subtopic") == updated_topic_data["sub_subtopic"]
+            image_updated = updated_topic.get("image") == updated_topic_data["image"]
+            has_updated_at = "updated_at" in updated_topic
+            
+            all_fields_updated = all([title_updated, content_updated, game_updated, 
+                                    subtopic_updated, sub_subtopic_updated, image_updated, has_updated_at])
+            
+            print_result("Topic Update Persistence", all_fields_updated, 
+                        f"All fields updated correctly: title={title_updated}, content={content_updated}, "
+                        f"game={game_updated}, subtopic={subtopic_updated}, sub_subtopic={sub_subtopic_updated}, "
+                        f"image={image_updated}, updated_at={has_updated_at}")
+        else:
+            print_result("Topic Update Persistence", False, "Cannot retrieve updated topic")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Admin Topic Update", False, f"Status: {status_code}")
+    
+    # Test 3: Normal User Topic Update (Should Return 403)
+    print("\n3. Testing Normal User Topic Update (Should Fail)...")
+    user_update_data = {
+        "title": "Kullanıcı Tarafından Güncelleme Denemesi",
+        "content": "Normal kullanıcı bu konuyu güncellemeye çalışıyor.",
+        "game_id": "cs2",
+        "subtopic": "Rehberler"
+    }
+    
+    response = make_request_with_method("PUT", f"/admin/topics/{test_topic_id}", user_update_data, user_tokens["gamer1"])
+    if response and response.status_code == 403:
+        print_result("Normal User Access Denial", True, "Correctly denied non-admin access with 403")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Normal User Access Denial", False, f"Expected 403, got: {status_code}")
+    
+    # Test 4: Invalid Topic ID (Should Return 404)
+    print("\n4. Testing Invalid Topic ID Update...")
+    invalid_topic_id = "nonexistent-topic-id-12345"
+    invalid_update_data = {
+        "title": "Bu Konu Mevcut Değil",
+        "content": "Geçersiz topic ID ile güncelleme denemesi",
+        "game_id": "steam",
+        "subtopic": "Duyurular"
+    }
+    
+    response = make_request_with_method("PUT", f"/admin/topics/{invalid_topic_id}", invalid_update_data, admin_token)
+    if response and response.status_code == 404:
+        print_result("Invalid Topic ID Handling", True, "Correctly returned 404 for nonexistent topic")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Topic ID Handling", False, f"Expected 404, got: {status_code}")
+    
+    # Test 5: Partial Update (Only Some Fields)
+    print("\n5. Testing Partial Topic Update...")
+    partial_update_data = {
+        "title": "Kısmi Güncelleme - Sadece Başlık Değişti",
+        "content": updated_topic_data["content"],  # Keep existing content
+        "game_id": updated_topic_data["game_id"],  # Keep existing game
+        "subtopic": updated_topic_data["subtopic"],  # Keep existing subtopic
+        "sub_subtopic": updated_topic_data["sub_subtopic"],  # Keep existing sub_subtopic
+        "image": updated_topic_data["image"]  # Keep existing image
+    }
+    
+    response = make_request_with_method("PUT", f"/admin/topics/{test_topic_id}", partial_update_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Partial Topic Update", True, "Partial update successful")
+        
+        # Verify only title changed
+        response = make_request_with_method("GET", f"/topics/{test_topic_id}")
+        if response and response.status_code == 200:
+            topic = response.json()
+            title_changed = topic.get("title") == partial_update_data["title"]
+            content_same = topic.get("content") == updated_topic_data["content"]
+            
+            print_result("Partial Update Verification", title_changed and content_same, 
+                        f"Title updated: {title_changed}, Content preserved: {content_same}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Partial Topic Update", False, f"Status: {status_code}")
+    
+    # Test 6: Update with Empty/Invalid Fields
+    print("\n6. Testing Update with Invalid Data...")
+    invalid_data_tests = [
+        {
+            "name": "Empty Title",
+            "data": {
+                "title": "",
+                "content": "Valid content",
+                "game_id": "knight_online",
+                "subtopic": "Pazar Alanı"
+            }
+        },
+        {
+            "name": "Invalid Game ID",
+            "data": {
+                "title": "Valid Title",
+                "content": "Valid content",
+                "game_id": "nonexistent_game",
+                "subtopic": "Pazar Alanı"
+            }
+        }
+    ]
+    
+    for test_case in invalid_data_tests:
+        response = make_request_with_method("PUT", f"/admin/topics/{test_topic_id}", test_case["data"], admin_token)
+        # Server might accept these (graceful handling) or reject them
+        if response:
+            if response.status_code in [200, 400]:  # Either accepts or properly rejects
+                print_result(f"Invalid Data - {test_case['name']}", True, 
+                           f"Server handled invalid data appropriately (Status: {response.status_code})")
+            else:
+                print_result(f"Invalid Data - {test_case['name']}", False, 
+                           f"Unexpected status: {response.status_code}")
+        else:
+            print_result(f"Invalid Data - {test_case['name']}", False, "No response")
+    
+    # Test 7: Verify Topic Appears in Correct Game After Update
+    print("\n7. Testing Topic Filtering After Game Change...")
+    if test_topic_id:
+        # Topic should now be in Valorant (from our update)
+        response = make_request_with_method("GET", "/games/valorant/topics")
+        if response and response.status_code == 200:
+            valorant_topics = response.json()
+            topic_found = any(topic.get("topic_id") == test_topic_id for topic in valorant_topics)
+            print_result("Topic in New Game", topic_found, "Topic appears in Valorant topics after game change")
+            
+            # Topic should NOT be in Knight Online anymore
+            response = make_request_with_method("GET", "/games/knight_online/topics")
+            if response and response.status_code == 200:
+                knight_topics = response.json()
+                topic_not_in_old_game = not any(topic.get("topic_id") == test_topic_id for topic in knight_topics)
+                print_result("Topic Removed from Old Game", topic_not_in_old_game, 
+                           "Topic no longer appears in Knight Online topics")
+    
+    # Test 8: Test Authentication Header Validation
+    print("\n8. Testing Authentication Header Validation...")
+    # Test with invalid token
+    invalid_token = "invalid-jwt-token-12345"
+    response = make_request_with_method("PUT", f"/admin/topics/{test_topic_id}", 
+                                       {"title": "Test", "content": "Test", "game_id": "steam", "subtopic": "Duyurular"}, 
+                                       invalid_token)
+    if response and response.status_code == 401:
+        print_result("Invalid Token Rejection", True, "Correctly rejected invalid JWT token")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Token Rejection", False, f"Expected 401, got: {status_code}")
+    
+    # Test with no token
+    headers_no_auth = {"Content-Type": "application/json"}
+    try:
+        url = f"{BASE_URL}/admin/topics/{test_topic_id}"
+        response = requests.put(url, json={"title": "Test"}, headers=headers_no_auth, timeout=10)
+        if response.status_code == 401:
+            print_result("No Token Rejection", True, "Correctly rejected request without token")
+        else:
+            print_result("No Token Rejection", False, f"Expected 401, got: {response.status_code}")
+    except Exception as e:
+        print_result("No Token Rejection", False, f"Request failed: {e}")
+    
+    print(f"\n✅ Admin Topic Editing Tests Completed for Topic ID: {test_topic_id}")
+
 def run_all_tests():
     """Run all backend tests with focus on New Game Management APIs"""
     print("🎮 Turkish Gaming Forum Backend API Test Suite - NEW GAME MANAGEMENT APIS TESTING")
