@@ -1610,31 +1610,33 @@ const AdminPage = () => {
   const loadAdminData = async () => {
     setLoading(true);
     try {
-      const [usersResponse, topicsResponse, gamesResponse] = await Promise.all([
-        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/users`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games/knight_online/topics`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      ]);
+      const usersResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/users`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      const gamesResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
 
       if (usersResponse.ok) {
         const users = await usersResponse.json();
         setAllUsers(users);
       }
 
-      if (topicsResponse.ok) {
-        const topics = await topicsResponse.json();
-        setAllTopics(topics);
-      }
-
       if (gamesResponse.ok) {
         const gamesData = await gamesResponse.json();
         setGames(gamesData);
+
+        // Tüm oyunlardan konuları getir
+        const allTopicsPromises = gamesData.map(game => 
+          fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games/${game.game_id}/topics`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }).then(response => response.ok ? response.json() : [])
+        );
+
+        const allTopicsArrays = await Promise.all(allTopicsPromises);
+        const allTopics = allTopicsArrays.flat(); // Tüm konuları tek bir array'de birleştir
+        setAllTopics(allTopics);
       }
     } catch (err) {
       console.error('Admin data loading error:', err);
