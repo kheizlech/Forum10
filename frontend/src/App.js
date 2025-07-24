@@ -1832,6 +1832,36 @@ const GamesManagement = ({ token, onRefresh }) => {
     loadGames();
   }, [token]);
 
+  // Görsel yükleme fonksiyonu
+  const handleImageUpload = (event, setGameData) => {
+    const file = event.target.files[0];
+    if (file) {
+      // Dosya boyutu kontrolü (5MB limit)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Dosya boyutu 5MB\'dan küçük olmalıdır!');
+        return;
+      }
+
+      // Dosya türü kontrolü
+      if (!file.type.startsWith('image/')) {
+        alert('Lütfen sadece resim dosyası seçin!');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const base64 = e.target.result;
+        if (setGameData === setNewGame) {
+          setNewGame(prev => ({ ...prev, image: base64 }));
+        } else {
+          // GameEditForm için
+          setGameData(prev => ({ ...prev, image: base64 }));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   // Yeni oyun ekle
   const addGame = async () => {
     if (!newGame.game_id.trim() || !newGame.name.trim()) {
