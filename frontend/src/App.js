@@ -1590,6 +1590,15 @@ const AdminPage = () => {
   const [games, setGames] = useState([]);
   const [selectedGame, setSelectedGame] = useState('knight_online');
   const [loading, setLoading] = useState(false);
+  const [editingTopic, setEditingTopic] = useState(null);
+  const [editTopicData, setEditTopicData] = useState({
+    title: '',
+    content: '',
+    game_id: '',
+    subtopic: '',
+    sub_subtopic: '',
+    image: ''
+  });
   const { user, token } = useAuth();
 
   useEffect(() => {
