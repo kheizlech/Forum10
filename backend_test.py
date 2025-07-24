@@ -1620,9 +1620,243 @@ def test_demo_data_sub_subtopic_verification():
     print_result("Demo Data Sub-subtopic Coverage", total_topics_with_sub_subtopic > 0, 
                 f"Total topics with sub-subtopic: {total_topics_with_sub_subtopic}")
 
+def test_new_game_management_apis():
+    """Test New Game Management APIs - FOCUS AREA"""
+    print_test_header("New Game Management APIs Testing")
+    
+    if not admin_token:
+        print_result("Game Management APIs", False, "No admin token available")
+        return
+    
+    # Test 1: GET /api/games - Homepage games with new fields
+    print("\n1. Testing GET /api/games - Homepage with new fields...")
+    response = make_request_with_method("GET", "/games")
+    if response and response.status_code == 200:
+        games = response.json()
+        print_result("Games API", len(games) >= 5, f"Found {len(games)} games")
+        
+        # Check for new fields: image, description, grid_order
+        if games:
+            game = games[0]
+            has_image = "image" in game
+            has_description = "description" in game  
+            has_grid_order = "grid_order" in game
+            
+            print_result("Games New Fields", has_image and has_description and has_grid_order,
+                        f"Fields present - image: {has_image}, description: {has_description}, grid_order: {has_grid_order}")
+            
+            # Verify field values
+            if has_image and has_description and has_grid_order:
+                print_result("Games Field Values", 
+                           game["image"] is not None and game["description"] is not None and isinstance(game["grid_order"], int),
+                           f"Sample: image={bool(game['image'])}, desc='{game['description'][:30]}...', order={game['grid_order']}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Games API", False, f"Status: {status_code}")
+    
+    # Test 2: GET /api/admin/games/grid-settings - Admin grid settings
+    print("\n2. Testing GET /api/admin/games/grid-settings...")
+    response = make_request_with_method("GET", "/admin/games/grid-settings", token=admin_token)
+    if response and response.status_code == 200:
+        grid_data = response.json()
+        has_games = "games" in grid_data and len(grid_data["games"]) > 0
+        has_total = "total_games" in grid_data
+        
+        print_result("Grid Settings API", has_games and has_total,
+                    f"Found {grid_data.get('total_games', 0)} games in grid settings")
+        
+        # Check grid_order sorting
+        if has_games:
+            games = grid_data["games"]
+            grid_orders = [game.get("grid_order", 0) for game in games]
+            is_sorted = grid_orders == sorted(grid_orders)
+            print_result("Grid Order Sorting", is_sorted, f"Grid orders: {grid_orders}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Grid Settings API", False, f"Status: {status_code}")
+    
+    # Test 3: POST /api/admin/games - Add new game
+    print("\n3. Testing POST /api/admin/games - Add new game...")
+    new_game_data = {
+        "game_id": "test_game_2024",
+        "name": "Test Oyunu 2024",
+        "image": "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+        "description": "Test amaçlı oluşturulan örnek oyun",
+        "grid_order": 10
+    }
+    
+    response = make_request_with_method("POST", "/admin/games", new_game_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Add New Game", True, f"Added game: {new_game_data['name']}")
+        
+        # Verify game was added
+        response = make_request_with_method("GET", "/games")
+        if response and response.status_code == 200:
+            games = response.json()
+            added_game = next((g for g in games if g["game_id"] == new_game_data["game_id"]), None)
+            if added_game:
+                print_result("Verify Added Game", True, f"Game found with correct data")
+                
+                # Check default subtopics were added
+                expected_subtopics = ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]
+                has_subtopics = all(subtopic in added_game.get("subtopics", []) for subtopic in expected_subtopics)
+                print_result("Default Subtopics", has_subtopics, f"Subtopics: {added_game.get('subtopics', [])}")
+            else:
+                print_result("Verify Added Game", False, "Game not found after creation")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add New Game", False, f"Status: {status_code}")
+    
+    # Test 4: PUT /api/admin/games/{game_id} - Update game
+    print("\n4. Testing PUT /api/admin/games/{game_id} - Update game...")
+    update_data = {
+        "name": "Güncellenmiş Test Oyunu",
+        "description": "Güncellenmiş açıklama metni",
+        "grid_order": 15
+    }
+    
+    response = make_request_with_method("PUT", f"/admin/games/{new_game_data['game_id']}", update_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Update Game", True, f"Updated game: {new_game_data['game_id']}")
+        
+        # Verify updates
+        response = make_request_with_method("GET", "/games")
+        if response and response.status_code == 200:
+            games = response.json()
+            updated_game = next((g for g in games if g["game_id"] == new_game_data["game_id"]), None)
+            if updated_game:
+                name_updated = updated_game["name"] == update_data["name"]
+                desc_updated = updated_game["description"] == update_data["description"]
+                order_updated = updated_game["grid_order"] == update_data["grid_order"]
+                
+                print_result("Verify Game Updates", name_updated and desc_updated and order_updated,
+                           f"Name: {name_updated}, Desc: {desc_updated}, Order: {order_updated}")
+            else:
+                print_result("Verify Game Updates", False, "Updated game not found")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Update Game", False, f"Status: {status_code}")
+    
+    # Test 5: PUT /api/admin/games/grid-settings - Update grid ordering
+    print("\n5. Testing PUT /api/admin/games/grid-settings - Update grid ordering...")
+    
+    # First get current games to reorder them
+    response = make_request_with_method("GET", "/admin/games/grid-settings", token=admin_token)
+    if response and response.status_code == 200:
+        current_grid = response.json()
+        games = current_grid["games"]
+        
+        # Create new ordering (reverse current order)
+        new_orders = []
+        for i, game in enumerate(games):
+            new_orders.append({
+                "game_id": game["game_id"],
+                "order": len(games) - i
+            })
+        
+        grid_update_data = {"game_orders": new_orders}
+        
+        response = make_request_with_method("PUT", "/admin/games/grid-settings", grid_update_data, admin_token)
+        if response and response.status_code == 200:
+            print_result("Update Grid Settings", True, "Grid ordering updated successfully")
+            
+            # Verify new ordering
+            response = make_request_with_method("GET", "/admin/games/grid-settings", token=admin_token)
+            if response and response.status_code == 200:
+                updated_grid = response.json()
+                updated_games = updated_grid["games"]
+                
+                # Check if ordering changed
+                old_first_game = games[0]["game_id"]
+                new_first_game = updated_games[0]["game_id"]
+                ordering_changed = old_first_game != new_first_game
+                
+                print_result("Verify Grid Reordering", ordering_changed,
+                           f"First game changed from {old_first_game} to {new_first_game}")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Update Grid Settings", False, f"Status: {status_code}")
+    
+    # Test 6: Error handling - Duplicate game_id
+    print("\n6. Testing Error Handling - Duplicate game_id...")
+    duplicate_game = {
+        "game_id": "knight_online",  # Existing game ID
+        "name": "Duplicate Test",
+        "description": "This should fail",
+        "grid_order": 20
+    }
+    
+    response = make_request_with_method("POST", "/admin/games", duplicate_game, admin_token)
+    if response and response.status_code == 400:
+        print_result("Duplicate Game ID Validation", True, "Correctly rejected duplicate game_id")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Duplicate Game ID Validation", False, f"Expected 400, got: {status_code}")
+    
+    # Test 7: Error handling - Missing required fields
+    print("\n7. Testing Error Handling - Missing required fields...")
+    incomplete_game = {
+        "name": "Incomplete Game"
+        # Missing game_id
+    }
+    
+    response = make_request_with_method("POST", "/admin/games", incomplete_game, admin_token)
+    if response and response.status_code in [400, 422]:  # 422 for validation error
+        print_result("Missing Fields Validation", True, "Correctly rejected incomplete game data")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Missing Fields Validation", False, f"Expected 400/422, got: {status_code}")
+    
+    # Test 8: Non-admin access control
+    print("\n8. Testing Non-Admin Access Control...")
+    if user_tokens.get("gamer1"):
+        # Try to add game as regular user
+        response = make_request_with_method("POST", "/admin/games", new_game_data, user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Game Creation", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Game Creation", False, f"Expected 403, got: {status_code}")
+        
+        # Try to update grid settings as regular user
+        response = make_request_with_method("GET", "/admin/games/grid-settings", token=user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Grid Access", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Grid Access", False, f"Expected 403, got: {status_code}")
+    
+    # Test 9: DELETE /api/admin/games/{game_id} - Delete game
+    print("\n9. Testing DELETE /api/admin/games/{game_id} - Delete game...")
+    response = make_request_with_method("DELETE", f"/admin/games/{new_game_data['game_id']}", token=admin_token)
+    if response and response.status_code == 200:
+        print_result("Delete Game", True, f"Deleted game: {new_game_data['game_id']}")
+        
+        # Verify game was deleted
+        response = make_request_with_method("GET", "/games")
+        if response and response.status_code == 200:
+            games = response.json()
+            deleted_game = next((g for g in games if g["game_id"] == new_game_data["game_id"]), None)
+            if not deleted_game:
+                print_result("Verify Game Deletion", True, "Game successfully removed from list")
+            else:
+                print_result("Verify Game Deletion", False, "Game still exists after deletion")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Delete Game", False, f"Status: {status_code}")
+    
+    # Test 10: Delete protection - Game with topics
+    print("\n10. Testing Delete Protection - Game with topics...")
+    response = make_request_with_method("DELETE", "/admin/games/knight_online", token=admin_token)
+    if response and response.status_code == 400:
+        print_result("Game Deletion Protection", True, "Correctly prevented deletion of game with topics")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Game Deletion Protection", False, f"Expected 400, got: {status_code}")
+
 def run_all_tests():
-    """Run all backend tests with focus on Admin Category Management System"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite - ADMIN CATEGORY MANAGEMENT SYSTEM TESTING")
+    """Run all backend tests with focus on New Game Management APIs"""
+    print("🎮 Turkish Gaming Forum Backend API Test Suite - NEW GAME MANAGEMENT APIS TESTING")
     print(f"Testing against: {BASE_URL}")
     print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
@@ -1630,14 +1864,12 @@ def run_all_tests():
         # Run authentication first to get tokens
         test_user_authentication()
         
-        # PRIORITY: Test Admin Category Management System
+        # PRIORITY: Test New Game Management APIs
         print("\n" + "="*80)
-        print("🎯 PRIORITY TESTING: ADMIN CATEGORY MANAGEMENT SYSTEM")
+        print("🎯 PRIORITY TESTING: NEW GAME MANAGEMENT APIS")
         print("="*80)
         
-        test_admin_category_management_system()
-        test_admin_category_protection()
-        test_admin_category_data_persistence()
+        test_new_game_management_apis()
         
         # Also run existing critical tests for completeness
         print("\n" + "="*80)
@@ -1655,6 +1887,9 @@ def run_all_tests():
         test_topic_image_upload()
         test_topic_image_edge_cases()
         test_admin_panel_backend()
+        test_admin_category_management_system()
+        test_admin_category_protection()
+        test_admin_category_data_persistence()
         
         # Sub-subtopic system tests
         test_sub_subtopic_data_structure()
@@ -1664,7 +1899,7 @@ def run_all_tests():
         test_demo_data_sub_subtopic_verification()
         
         print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED - ADMIN CATEGORY MANAGEMENT SYSTEM COMPREHENSIVELY TESTED")
+        print("🏁 ALL TESTS COMPLETED - NEW GAME MANAGEMENT APIS COMPREHENSIVELY TESTED")
         print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}")
         
