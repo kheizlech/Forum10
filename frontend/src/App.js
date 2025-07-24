@@ -3783,7 +3783,15 @@ const MessagesPage = ({ refreshUnreadCount }) => {
               </div>
               
               {/* Online Users Count */}
-              <div className="text-sm text-gray-400">
+              <div 
+                className="text-sm text-gray-400 select-none pointer-events-none"
+                style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
                 🟢 {onlineUsers.length} çevrimiçi kullanıcı
               </div>
             </div>
