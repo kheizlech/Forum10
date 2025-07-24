@@ -91,11 +91,11 @@ const NavButton = ({ onClick, isActive, icon, text, variant = 'default', badge =
 };
 
 // Mobile Navigation Button Component
-const MobileNavButton = ({ onClick, isActive, icon, text }) => {
+const MobileNavButton = ({ onClick, isActive, icon, text, badge = null }) => {
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left px-4 py-3 mx-2 rounded-lg transition-all duration-200 font-medium flex items-center space-x-3 ${
+      className={`w-full text-left px-4 py-3 mx-2 rounded-lg transition-all duration-200 font-medium flex items-center space-x-3 relative ${
         isActive 
           ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg' 
           : 'bg-gray-700/30 hover:bg-gray-600/50 text-gray-300 hover:text-white'
@@ -103,6 +103,11 @@ const MobileNavButton = ({ onClick, isActive, icon, text }) => {
     >
       <span className="text-lg">{icon}</span>
       <span>{text}</span>
+      {badge && badge > 0 && (
+        <span className="absolute top-2 right-4 bg-red-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold animate-pulse shadow-lg">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </button>
   );
 };
