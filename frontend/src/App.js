@@ -42,9 +42,9 @@ const AuthProvider = ({ children }) => {
 const useAuth = () => useContext(AuthContext);
 
 // Navigation Button Component
-const NavButton = ({ onClick, isActive, icon, text, variant = 'default' }) => {
+const NavButton = ({ onClick, isActive, icon, text, variant = 'default', badge = null }) => {
   const getButtonStyles = () => {
-    const baseStyles = "px-4 py-2 rounded-lg transition-all duration-200 transform hover:scale-105 font-medium flex items-center space-x-2";
+    const baseStyles = "px-4 py-2 rounded-lg transition-all duration-200 transform hover:scale-105 font-medium flex items-center space-x-2 relative";
     
     if (variant === 'admin') {
       return `${baseStyles} ${
@@ -81,6 +81,11 @@ const NavButton = ({ onClick, isActive, icon, text, variant = 'default' }) => {
     <button onClick={onClick} className={getButtonStyles()}>
       <span>{icon}</span>
       <span>{text}</span>
+      {badge && badge > 0 && (
+        <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs rounded-full h-6 w-6 flex items-center justify-center font-bold animate-pulse shadow-lg">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </button>
   );
 };
