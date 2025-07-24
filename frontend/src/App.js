@@ -146,8 +146,47 @@ function App() {
 
 // Header Component
 const Header = ({ setCurrentView, currentView }) => {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+
+  // Load unread message count
+  const loadUnreadMessageCount = async () => {
+    if (!user || !token) {
+      setUnreadMessageCount(0);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/messages/conversations`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const conversations = await response.json();
+        const totalUnread = conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
+        setUnreadMessageCount(totalUnread);
+      }
+    } catch (err) {
+      console.error('Load unread count error:', err);
+    }
+  };
+
+  // Load unread count when user changes or component mounts
+  useEffect(() => {
+    loadUnreadMessageCount();
+    
+    // Refresh unread count every 30 seconds
+    const interval = setInterval(loadUnreadMessageCount, 30000);
+    
+    return () => clearInterval(interval);
+  }, [user, token]);
+
+  // Refresh unread count when switching to messages view
+  useEffect(() => {
+    if (currentView === 'messages') {
+      loadUnreadMessageCount();
+    }
+  }, [currentView]);
 
   return (
     <header className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 shadow-2xl border-b border-gray-700 header-glow sticky top-0 z-50 backdrop-blur-sm">
