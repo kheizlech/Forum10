@@ -587,7 +587,8 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
             <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
           </div>
         ) : forumStats ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
             {/* Toplam Üyeler */}
             <div className="bg-gradient-to-br from-blue-600/20 to-blue-700/20 border border-blue-500/30 rounded-xl p-4 text-center hover:from-blue-600/30 hover:to-blue-700/30 transition-all duration-300 transform hover:scale-105">
               <div className="text-3xl mb-2">👥</div>
