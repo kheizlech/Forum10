@@ -1836,29 +1836,60 @@ const GamesManagement = ({ token, onRefresh }) => {
   const handleImageUpload = (event, setGameData) => {
     const file = event.target.files[0];
     if (file) {
-      // Dosya boyutu kontrolü (5MB limit)
-      if (file.size > 5 * 1024 * 1024) {
-        alert('Dosya boyutu 5MB\'dan küçük olmalıdır!');
-        return;
-      }
+      processImageFile(file, setGameData);
+    }
+  };
 
-      // Dosya türü kontrolü
-      if (!file.type.startsWith('image/')) {
-        alert('Lütfen sadece resim dosyası seçin!');
-        return;
-      }
+  // Drag & Drop için dosya işleme
+  const processImageFile = (file, setGameData) => {
+    // Dosya boyutu kontrolü (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Dosya boyutu 5MB\'dan küçük olmalıdır!');
+      return;
+    }
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const base64 = e.target.result;
-        if (setGameData === setNewGame) {
-          setNewGame(prev => ({ ...prev, image: base64 }));
-        } else {
-          // GameEditForm için
-          setGameData(prev => ({ ...prev, image: base64 }));
-        }
-      };
-      reader.readAsDataURL(file);
+    // Dosya türü kontrolü
+    if (!file.type.startsWith('image/')) {
+      alert('Lütfen sadece resim dosyası seçin!');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target.result;
+      if (setGameData === setNewGame) {
+        setNewGame(prev => ({ ...prev, image: base64 }));
+      } else {
+        // GameEditForm için
+        setGameData(prev => ({ ...prev, image: base64 }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Drag & Drop handlers
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e, setGameData) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      processImageFile(files[0], setGameData);
     }
   };
 
