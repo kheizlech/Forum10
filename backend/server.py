@@ -82,6 +82,75 @@ class GameModel(BaseModel):
     description: Optional[str] = None
     grid_order: Optional[int] = 0
 
+# Messaging Models
+class MessageCreate(BaseModel):
+    recipient_id: str
+    content: str
+    image: Optional[str] = None  # Base64 encoded image
+
+class MessageResponse(BaseModel):
+    message_id: str
+    sender_id: str
+    recipient_id: str
+    content: str
+    image: Optional[str] = None
+    timestamp: str
+    read: bool
+
+class ConversationResponse(BaseModel):
+    user_id: str
+    username: str
+    last_message: Optional[str] = None
+    last_message_time: Optional[str] = None
+    unread_count: int = 0
+    online: bool = False
+
+# WebSocket Connection Manager
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: Dict[str, WebSocket] = {}
+        self.online_users: Set[str] = set()
+
+    async def connect(self, websocket: WebSocket, user_id: str):
+        await websocket.accept()
+        self.active_connections[user_id] = websocket
+        self.online_users.add(user_id)
+        # Broadcast online status update
+        await self.broadcast_online_status()
+
+    def disconnect(self, user_id: str):
+        if user_id in self.active_connections:
+            del self.active_connections[user_id]
+        if user_id in self.online_users:
+            self.online_users.remove(user_id)
+
+    async def send_personal_message(self, message: dict, user_id: str):
+        if user_id in self.active_connections:
+            try:
+                await self.active_connections[user_id].send_text(json.dumps(message))
+                return True
+            except:
+                await self.disconnect_user(user_id)
+        return False
+
+    async def broadcast_online_status(self):
+        online_list = list(self.online_users)
+        message = {
+            "type": "online_users",
+            "users": online_list
+        }
+        for user_id in list(self.active_connections.keys()):
+            try:
+                await self.active_connections[user_id].send_text(json.dumps(message))
+            except:
+                await self.disconnect_user(user_id)
+
+    async def disconnect_user(self, user_id: str):
+        self.disconnect(user_id)
+        await self.broadcast_online_status()
+
+manager = ConnectionManager()
+
 # Helper functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
