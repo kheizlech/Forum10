@@ -2246,20 +2246,42 @@ const GameEditForm = ({ game, onSave, onCancel, loading }) => {
           />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium mb-2">Görsel URL</label>
-          <input
-            type="url"
-            value={formData.image}
-            onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-            className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none"
-          />
-          {formData.image && (
-            <img 
-              src={formData.image} 
-              alt="Önizleme"
-              className="mt-2 w-32 h-32 object-cover rounded-lg"
-            />
-          )}
+          <label className="block text-sm font-medium mb-2">Görsel</label>
+          <div className="space-y-3">
+            {/* URL Input */}
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Görsel URL'si</label>
+              <input
+                type="url"
+                value={formData.image}
+                onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+            
+            {/* File Upload */}
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Veya Dosya Yükle</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUploadForEdit(e)}
+                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+              />
+            </div>
+            
+            {/* Image Preview */}
+            {formData.image && (
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Önizleme</label>
+                <img 
+                  src={formData.image} 
+                  alt="Önizleme"
+                  className="w-32 h-32 object-cover rounded-lg border border-gray-500"
+                />
+              </div>
+            )}
+          </div>
         </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-2">Açıklama</label>
