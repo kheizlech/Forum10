@@ -162,7 +162,7 @@ function App() {
 }
 
 // Header Component
-const Header = ({ setCurrentView, currentView }) => {
+const Header = React.forwardRef(({ setCurrentView, currentView }, ref) => {
   const { user, token, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
@@ -187,6 +187,11 @@ const Header = ({ setCurrentView, currentView }) => {
       console.error('Load unread count error:', err);
     }
   };
+
+  // Expose loadUnreadMessageCount to parent via ref
+  React.useImperativeHandle(ref, () => ({
+    loadUnreadMessageCount
+  }));
 
   // Load unread count when user changes or component mounts
   useEffect(() => {
