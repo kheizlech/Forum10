@@ -576,6 +576,72 @@ async def get_games():
     games = list(games_collection.find({}, {"_id": 0}))
     return games
 
+# Forum istatistikleri endpoint'i
+@app.get("/api/forum-stats")
+async def get_forum_stats():
+    """Forum istatistiklerini getir"""
+    try:
+        # Toplam kullanıcı sayısı
+        total_users = users_collection.count_documents({})
+        
+        # Toplam konu sayısı
+        total_topics = topics_collection.count_documents({})
+        
+        # Toplam yanıt sayısı (tüm konulardaki replies)
+        pipeline = [
+            {"$match": {"replies": {"$exists": True}}},
+            {"$project": {"reply_count": {"$size": "$replies"}}},
+            {"$group": {"_id": None, "total_replies": {"$sum": "$reply_count"}}}
+        ]
+        reply_result = list(topics_collection.aggregate(pipeline))
+        total_replies = reply_result[0]["total_replies"] if reply_result else 0
+        
+        # Çevrimiçi kullanıcı sayısı (aktif WebSocket bağlantıları)
+        online_users = len(manager.active_connections)
+        
+        # En son kayıt olan kullanıcı
+        latest_user = users_collection.find_one({}, {"_id": 0, "password": 0}, sort=[("created_at", -1)])
+        if not latest_user:
+            # Eğer created_at yoksa, username'e göre son kullanıcıyı al
+            latest_user = users_collection.find_one({}, {"_id": 0, "password": 0})
+        
+        # En aktif oyun (en çok konuya sahip)
+        topic_counts = list(topics_collection.aggregate([
+            {"$group": {"_id": "$game_id", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 1}
+        ]))
+        
+        most_active_game = None
+        if topic_counts:
+            game_id = topic_counts[0]["_id"]
+            game = games_collection.find_one({"game_id": game_id}, {"_id": 0})
+            if game:
+                most_active_game = {
+                    "name": game["name"],
+                    "topic_count": topic_counts[0]["count"]
+                }
+        
+        # Bugün oluşturulan konular
+        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        topics_today = topics_collection.count_documents({
+            "created_at": {"$gte": today.isoformat()}
+        })
+        
+        return {
+            "total_users": total_users,
+            "total_topics": total_topics,
+            "total_replies": total_replies,
+            "online_users": online_users,
+            "latest_user": latest_user,
+            "most_active_game": most_active_game,
+            "topics_today": topics_today,
+            "last_updated": datetime.now().isoformat()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"İstatistikler yüklenirken hata: {str(e)}")
+
 # Alt konuları getiren yeni endpoint
 @app.get("/api/games/{game_id}/subtopics/{subtopic}/sub-subtopics")
 async def get_sub_subtopics(game_id: str, subtopic: str):
