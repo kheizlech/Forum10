@@ -2025,14 +2025,43 @@ const GamesManagement = ({ token, onRefresh }) => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Görsel URL</label>
-              <input
-                type="url"
-                value={newGame.image}
-                onChange={(e) => setNewGame({ ...newGame, image: e.target.value })}
-                placeholder="https://example.com/image.jpg"
-                className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
-              />
+              <label className="block text-sm font-medium mb-2">Görsel</label>
+              <div className="space-y-3">
+                {/* URL Input */}
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">Görsel URL'si</label>
+                  <input
+                    type="url"
+                    value={newGame.image}
+                    onChange={(e) => setNewGame({ ...newGame, image: e.target.value })}
+                    placeholder="https://example.com/image.jpg"
+                    className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+                  />
+                </div>
+                
+                {/* File Upload */}
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">Veya Dosya Yükle</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, setNewGame)}
+                    className="w-full bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-green-600 file:text-white hover:file:bg-green-700"
+                  />
+                </div>
+                
+                {/* Image Preview */}
+                {newGame.image && (
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">Önizleme</label>
+                    <img 
+                      src={newGame.image} 
+                      alt="Önizleme"
+                      className="w-32 h-32 object-cover rounded-lg border border-gray-500"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium mb-2">Grid Sırası</label>
