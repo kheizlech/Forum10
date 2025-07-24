@@ -1821,12 +1821,20 @@ const AdminPage = () => {
                         </div>
                         <p className="text-gray-300 text-sm line-clamp-2">{topic.content}</p>
                       </div>
-                      <button
-                        onClick={() => deleteTopic(topic.topic_id)}
-                        className="ml-4 px-3 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-all duration-200 border border-red-600/30 hover:border-red-600/50"
-                      >
-                        🗑️ Sil
-                      </button>
+                      <div className="flex items-center space-x-2 ml-4">
+                        <button
+                          onClick={() => startEditTopic(topic)}
+                          className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg transition-all duration-200 border border-blue-600/30 hover:border-blue-600/50"
+                        >
+                          ✏️ Düzenle
+                        </button>
+                        <button
+                          onClick={() => deleteTopic(topic.topic_id)}
+                          className="px-3 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-all duration-200 border border-red-600/30 hover:border-red-600/50"
+                        >
+                          🗑️ Sil
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
