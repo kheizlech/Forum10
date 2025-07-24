@@ -3866,7 +3866,7 @@ const MessagesPage = ({ refreshUnreadCount }) => {
             {activeConversation ? (
               <>
                 {/* Chat Header */}
-                <div className="p-4 border-b border-gray-700 bg-gray-800">
+                <div className="sticky top-0 z-10 p-4 border-b border-gray-700 bg-gray-800 shadow-md">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <div className="relative">
