@@ -1191,6 +1191,7 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
 
     try {
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics`, {
@@ -1205,9 +1206,14 @@ const CreateTopicModal = ({ gameId, onClose, onSuccess, selectedSubtopic, select
       if (response.ok) {
         onSuccess();
         onClose();
+      } else {
+        const errorData = await response.text();
+        console.error('Topic creation failed:', response.status, errorData);
+        setError(`Konu oluşturulamadı: ${response.status === 401 ? 'Oturum süreniz dolmuş, lütfen tekrar giriş yapın' : 'Bir hata oluştu'}`);
       }
     } catch (err) {
       console.error('Topic creation error:', err);
+      setError('Bağlantı hatası: Lütfen internet bağlantınızı kontrol edin');
     } finally {
       setLoading(false);
     }
