@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Turkish gaming forum with 5 game sections (Knight Online, Rise Online, Valorant, CS2, Steam), login/registration system, user profiles with inventory, admin panel for topic management, demo Turkish content. NOW ENHANCED with sub-subtopic system: each main topic (Pazar Alanı, Karakter, Serverlar, Rehberler, Duyurular) has 5 sub-categories for better organization."
+user_problem_statement: "Turkish gaming forum with 5 game sections (Knight Online, Rise Online, Valorant, CS2, Steam), login/registration system, user profiles with inventory, admin panel for topic management, demo Turkish content. NOW ENHANCED with sub-subtopic system: each main topic (Pazar Alanı, Karakter, Serverlar, Rehberler, Duyurular) has 5 sub-categories for better organization. YENI ÖZELLİK: Mesajlaşma sistemi - üyeler arası özel mesajlaşma, anlık mesajlar (WebSocket), resim paylaşımı, mesaj geçmişi, bildirimler, çevrimiçi durum gösterimi."
 
 backend:
   - task: "User Authentication System"
