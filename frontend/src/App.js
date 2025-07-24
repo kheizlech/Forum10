@@ -3658,6 +3658,13 @@ const MessagesPage = ({ refreshUnreadCount }) => {
         setMessages(data.messages);
         setShowNewChat(false);
         
+        // For existing conversations, scroll to bottom after a delay to ensure proper positioning
+        if (data.messages && data.messages.length > 0) {
+          setTimeout(() => {
+            messagesEndRef.current?.scrollIntoView({ behavior: "instant" });
+          }, 200);
+        }
+        
         // Refresh conversations to update unread counts
         loadConversations();
       }
