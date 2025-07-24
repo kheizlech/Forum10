@@ -3111,4 +3111,270 @@ const CategoryManagement = ({ games, selectedGame, setSelectedGame, token, onRef
   );
 };
 
+// Create Topic Modal For Homepage - Ana sayfadan konu oluşturmak için
+const CreateTopicModalForHomepage = ({ games, onClose, onSuccess }) => {
+  const [formData, setFormData] = useState({
+    title: '',
+    content: '',
+    game_id: '',
+    subtopic: 'Pazar Alanı',
+    sub_subtopic: '',
+    image: null
+  });
+  const [loading, setLoading] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [subSubtopics, setSubSubtopics] = useState([]);
+  const [error, setError] = useState('');
+  const { token } = useAuth();
+
+  const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
+
+  // İlk oyunu seç
+  useEffect(() => {
+    if (games.length > 0 && !formData.game_id) {
+      setFormData(prev => ({ ...prev, game_id: games[0].game_id }));
+    }
+  }, [games]);
+
+  // Alt konuları yükle
+  useEffect(() => {
+    if (formData.subtopic && formData.game_id) {
+      loadSubSubtopics();
+    }
+  }, [formData.subtopic, formData.game_id]);
+
+  const loadSubSubtopics = async () => {
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL}/api/games/${formData.game_id}/subtopics/${formData.subtopic}/sub-subtopics`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setSubSubtopics(data);
+        if (data.length > 0) {
+          setFormData(prev => ({ ...prev, sub_subtopic: data[0] }));
+        }
+      }
+    } catch (err) {
+      console.error('Sub-subtopics loading error:', err);
+    }
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result;
+        setFormData({ ...formData, image: base64String });
+        setImagePreview(base64String);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setFormData({ ...formData, image: null });
+    setImagePreview(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    if (!formData.game_id) {
+      setError('Lütfen bir oyun seçin');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/topics`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        onSuccess();
+        onClose();
+      } else {
+        const errorData = await response.text();
+        console.error('Topic creation failed:', response.status, errorData);
+        setError(`Konu oluşturulamadı: ${response.status === 401 ? 'Oturum süreniz dolmuş, lütfen tekrar giriş yapın' : 'Bir hata oluştu'}`);
+      }
+    } catch (err) {
+      console.error('Topic creation error:', err);
+      setError('Bağlantı hatası: Lütfen internet bağlantınızı kontrol edin');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectedGame = games.find(g => g.game_id === formData.game_id);
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 rounded-2xl p-8 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+        <h3 className="text-2xl font-bold mb-6">Yeni Konu Aç</h3>
+        
+        {error && (
+          <div className="mb-4 p-4 bg-red-600/20 border border-red-600/30 rounded-lg text-red-400">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Oyun Seçimi */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Oyun Seçin *</label>
+            <select
+              value={formData.game_id}
+              onChange={(e) => setFormData({ ...formData, game_id: e.target.value, sub_subtopic: '' })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+              required
+            >
+              <option value="">Oyun seçin...</option>
+              {games.map((game) => (
+                <option key={game.game_id} value={game.game_id}>
+                  {game.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Başlık */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Konu Başlığı *</label>
+            <input
+              type="text"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+              placeholder="Konu başlığınızı yazın..."
+              required
+            />
+          </div>
+
+          {/* Ana Kategori */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Ana Kategori</label>
+            <select
+              value={formData.subtopic}
+              onChange={(e) => setFormData({ ...formData, subtopic: e.target.value, sub_subtopic: '' })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+            >
+              {subtopics.map((subtopic) => (
+                <option key={subtopic} value={subtopic}>
+                  {subtopic}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Alt Kategori */}
+          {subSubtopics.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium mb-2">Alt Kategori</label>
+              <select
+                value={formData.sub_subtopic}
+                onChange={(e) => setFormData({ ...formData, sub_subtopic: e.target.value })}
+                className="w-full px-4 py-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+              >
+                {subSubtopics.map((subSubtopic) => (
+                  <option key={subSubtopic} value={subSubtopic}>
+                    {subSubtopic}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* İçerik */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Konu İçeriği *</label>
+            <textarea
+              value={formData.content}
+              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+              className="w-full px-4 py-3 bg-gray-700 rounded-lg resize-none focus:ring-2 focus:ring-green-500 outline-none"
+              rows="6"
+              placeholder="Konu içeriğinizi yazın..."
+              required
+            />
+          </div>
+
+          {/* Resim Yükleme */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Resim (Opsiyonel)</label>
+            <div className="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-green-500 transition-colors">
+              {imagePreview ? (
+                <div className="space-y-4">
+                  <img 
+                    src={imagePreview} 
+                    alt="Önizleme" 
+                    className="max-w-full max-h-48 mx-auto rounded-lg"
+                  />
+                  <div className="flex justify-center space-x-3">
+                    <label className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg cursor-pointer transition-colors">
+                      <span>📷 Değiştir</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={removeImage}
+                      className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
+                    >
+                      🗑️ Kaldır
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-6xl mb-4">📷</div>
+                  <p className="text-gray-400 mb-4">Resim yüklemek için tıklayın veya sürükleyip bırakın</p>
+                  <label className="bg-green-600 hover:bg-green-700 px-6 py-3 rounded-lg cursor-pointer transition-colors inline-block">
+                    <span>Resim Seç</span>
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-6 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition-colors disabled:opacity-50"
+            >
+              {loading ? 'Oluşturuluyor...' : 'Konu Aç'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 export default App;
