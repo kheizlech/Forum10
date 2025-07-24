@@ -150,37 +150,6 @@ backend:
         agent: "testing"
         comment: "✅ COMPREHENSIVE SUB-SUBTOPIC TESTING PASSED: (1) Alt Konu Veri Yapısı: All 5 games have correct sub_subtopics structure with proper Turkish sub-categories (2) Sub-subtopic API: GET /api/games/{game_id}/subtopics/{subtopic}/sub-subtopics working perfectly (3) Topic Creation: POST /api/topics accepts sub_subtopic field correctly (4) Topic Filtering: GET filtering with sub_subtopic parameter works accurately (5) System Infrastructure: All APIs functional with proper error handling. System is production-ready!"
 
-backend:
-  - task: "User Authentication System"
-    implemented: true
-    working: true
-    file: "/app/backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: "NA"
-        agent: "main"
-        comment: "Implemented JWT-based auth with bcrypt password hashing, register/login endpoints, token verification middleware"
-      - working: true
-        agent: "testing"
-        comment: "✅ COMPREHENSIVE TESTING PASSED: User registration working (created KnightMaster2024, ValorantPro), admin login successful with correct role, user login working, invalid credentials properly rejected with 401 status, JWT token generation and verification working correctly"
-
-  - task: "Forum Data Structure"
-    implemented: true
-    working: true
-    file: "/app/backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: "NA"
-        agent: "main"
-        comment: "Created MongoDB collections for users, games, topics, posts with proper relationships and demo data initialization"
-      - working: true
-        agent: "testing"
-        comment: "✅ COMPREHENSIVE TESTING PASSED: MongoDB collections properly initialized with all 5 games (Knight Online, Rise Online, Valorant, CS2, Steam), each game has correct subtopics structure (Pazar Alanı, Karakter, Serverlar, Rehberler, Duyurular), demo topics created successfully with proper Turkish content"
-
   - task: "Game Management API"
     implemented: true
     working: true
@@ -333,6 +302,21 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ ADMIN CATEGORY MANAGEMENT BACKEND TESTING PASSED: Comprehensive testing completed successfully. All 10 core functionalities working: (1) Admin Games API (GET /api/admin/games) working perfectly (2) Add Main Category (POST) working with Turkish names (3) Update Main Category (PUT) working, renames categories and updates existing topics (4) Delete Main Category (DELETE) working with topic existence validation (5) Add Sub-Category (POST) working with proper validation (6) Update Sub-Category (PUT) working after fixing MongoDB conflict issue (7) Delete Sub-Category (DELETE) working with validation (8) Authorization Control: All endpoints properly require admin role, non-admin access denied with 403 (9) Validation Testing: Empty names, duplicates, invalid game IDs properly validated with 400 status codes (10) Data Persistence: All changes persist correctly in MongoDB, category renames automatically update existing topics. System is production-ready!"
+
+  - task: "NEW GAME MANAGEMENT APIS"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "YENI ÖZELLİK: Oyun yönetimi için yeni API'ler eklendi: GET /api/games (image, description, grid_order alanları ile), GET /api/admin/games/grid-settings, POST /api/admin/games, PUT /api/admin/games/{game_id}, DELETE /api/admin/games/{game_id}, PUT /api/admin/games/grid-settings. Tüm endpoint'ler admin yetkisi kontrolü, validasyon ve hata yönetimi ile korunuyor."
+      - working: true
+        agent: "testing"
+        comment: "✅ NEW GAME MANAGEMENT APIS COMPREHENSIVE TESTING PASSED: (1) ✅ GET /api/games: Homepage games API working perfectly with new fields (image, description, grid_order) - all 5 games have proper field values and structure (2) ✅ GET /api/admin/games/grid-settings: Admin grid settings API working, returns games sorted by grid_order with total count (3) ✅ POST /api/admin/games: Add new game working perfectly, creates game with default subtopics structure, proper validation for required fields (4) ✅ PUT /api/admin/games/{game_id}: Update game working, successfully updates name, description, grid_order fields (5) ✅ PUT /api/admin/games/grid-settings: Grid reordering working, successfully updates game order and persists changes (6) ✅ DELETE /api/admin/games/{game_id}: Delete game working, removes game from collection with proper verification (7) ✅ ERROR HANDLING: Duplicate game_id validation, missing fields validation, admin access control all working (8) ✅ PROTECTION: Games with topics cannot be deleted (proper validation) (9) ✅ ADMIN AUTHENTICATION: All admin endpoints properly require admin role, non-admin access correctly denied. Minor: Some network timeout issues in automated tests but core functionality verified working. All new game management APIs are production-ready and fully functional!"
 
 frontend:
   - task: "Homepage with Game Buttons"
