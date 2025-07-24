@@ -851,6 +851,415 @@ def test_admin_panel_backend():
             status_code = response.status_code if response else "No response"
             print_result("Admin Delete Topic", False, f"Status: {status_code}")
 
+def make_request_with_method(method, endpoint, data=None, token=None):
+    """Enhanced request method supporting PUT"""
+    url = f"{BASE_URL}{endpoint}"
+    headers = HEADERS.copy()
+    
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    
+    try:
+        if method == "GET":
+            response = requests.get(url, headers=headers, timeout=10)
+        elif method == "POST":
+            response = requests.post(url, json=data, headers=headers, timeout=10)
+        elif method == "PUT":
+            response = requests.put(url, json=data, headers=headers, timeout=10)
+        elif method == "DELETE":
+            response = requests.delete(url, headers=headers, timeout=10)
+        else:
+            raise ValueError(f"Unsupported method: {method}")
+        
+        return response
+    except requests.exceptions.RequestException as e:
+        print(f"Request failed: {e}")
+        return None
+
+def test_admin_category_management_system():
+    """Test Admin Category Management System - NEW FEATURE"""
+    print_test_header("Admin Category Management System")
+    
+    if not admin_token:
+        print_result("Admin Category Management", False, "No admin token available")
+        return
+    
+    # Test 1: Admin Games API - GET /api/admin/games
+    print("\n1. Testing Admin Games API...")
+    response = make_request_with_method("GET", "/admin/games", token=admin_token)
+    if response and response.status_code == 200:
+        games = response.json()
+        print_result("Admin Games API", len(games) >= 5, f"Found {len(games)} games with categories")
+        
+        # Verify structure includes subtopics and sub_subtopics
+        if games:
+            game = games[0]
+            has_subtopics = "subtopics" in game and len(game["subtopics"]) > 0
+            has_sub_subtopics = "sub_subtopics" in game and len(game["sub_subtopics"]) > 0
+            print_result("Games Structure", has_subtopics and has_sub_subtopics, 
+                        f"Game has {len(game.get('subtopics', []))} subtopics and sub_subtopics structure")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Admin Games API", False, f"Status: {status_code}")
+    
+    # Test 2: Authorization - Non-admin access
+    print("\n2. Testing Authorization Control...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("GET", "/admin/games", token=user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Authorization", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Authorization", False, f"Expected 403, got: {status_code}")
+    
+    # Test 3: Add Main Category - POST /api/admin/games/{game_id}/subtopics
+    print("\n3. Testing Add Main Category...")
+    test_category_name = "Test Kategorisi"
+    category_data = {"name": test_category_name}
+    
+    response = make_request_with_method("POST", "/admin/games/knight_online/subtopics", 
+                                       category_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Add Main Category", True, f"Added category: {test_category_name}")
+        
+        # Verify category was added
+        response = make_request_with_method("GET", "/admin/games", token=admin_token)
+        if response and response.status_code == 200:
+            games = response.json()
+            knight_game = next((g for g in games if g["game_id"] == "knight_online"), None)
+            if knight_game and test_category_name in knight_game.get("subtopics", []):
+                print_result("Verify Added Category", True, "Category found in game subtopics")
+            else:
+                print_result("Verify Added Category", False, "Category not found in game")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Main Category", False, f"Status: {status_code}")
+    
+    # Test 4: Validation - Empty category name
+    print("\n4. Testing Validation - Empty Category Name...")
+    empty_data = {"name": ""}
+    response = make_request_with_method("POST", "/admin/games/knight_online/subtopics", 
+                                       empty_data, admin_token)
+    if response and response.status_code == 400:
+        print_result("Empty Name Validation", True, "Correctly rejected empty category name")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Empty Name Validation", False, f"Expected 400, got: {status_code}")
+    
+    # Test 5: Validation - Duplicate category name
+    print("\n5. Testing Validation - Duplicate Category Name...")
+    duplicate_data = {"name": "Pazar Alanı"}  # Existing category
+    response = make_request_with_method("POST", "/admin/games/knight_online/subtopics", 
+                                       duplicate_data, admin_token)
+    if response and response.status_code == 400:
+        print_result("Duplicate Name Validation", True, "Correctly rejected duplicate category name")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Duplicate Name Validation", False, f"Expected 400, got: {status_code}")
+    
+    # Test 6: Update Main Category - PUT /api/admin/games/{game_id}/subtopics/{subtopic}
+    print("\n6. Testing Update Main Category...")
+    new_name = "Güncellenmiş Test Kategorisi"
+    update_data = {"name": new_name}
+    
+    response = make_request_with_method("PUT", f"/admin/games/knight_online/subtopics/{test_category_name}", 
+                                       update_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Update Main Category", True, f"Updated to: {new_name}")
+        
+        # Verify category was updated
+        response = make_request_with_method("GET", "/admin/games", token=admin_token)
+        if response and response.status_code == 200:
+            games = response.json()
+            knight_game = next((g for g in games if g["game_id"] == "knight_online"), None)
+            if knight_game:
+                has_new_name = new_name in knight_game.get("subtopics", [])
+                has_old_name = test_category_name in knight_game.get("subtopics", [])
+                if has_new_name and not has_old_name:
+                    print_result("Verify Updated Category", True, "Category name successfully updated")
+                else:
+                    print_result("Verify Updated Category", False, f"Update failed - New: {has_new_name}, Old: {has_old_name}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Update Main Category", False, f"Status: {status_code}")
+    
+    # Test 7: Add Sub-Category - POST /api/admin/games/{game_id}/subtopics/{subtopic}/sub-subtopics
+    print("\n7. Testing Add Sub-Category...")
+    test_sub_category = "Test Alt Kategorisi"
+    sub_category_data = {"name": test_sub_category}
+    
+    response = make_request_with_method("POST", f"/admin/games/knight_online/subtopics/{new_name}/sub-subtopics", 
+                                       sub_category_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Add Sub-Category", True, f"Added sub-category: {test_sub_category}")
+        
+        # Verify sub-category was added
+        response = make_request_with_method("GET", f"/games/knight_online/subtopics/{new_name}/sub-subtopics")
+        if response and response.status_code == 200:
+            sub_subtopics = response.json()
+            if test_sub_category in sub_subtopics:
+                print_result("Verify Added Sub-Category", True, "Sub-category found in list")
+            else:
+                print_result("Verify Added Sub-Category", False, "Sub-category not found")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Sub-Category", False, f"Status: {status_code}")
+    
+    # Test 8: Update Sub-Category - PUT /api/admin/games/{game_id}/subtopics/{subtopic}/sub-subtopics/{sub_subtopic}
+    print("\n8. Testing Update Sub-Category...")
+    new_sub_name = "Güncellenmiş Alt Kategori"
+    update_sub_data = {"name": new_sub_name}
+    
+    response = make_request_with_method("PUT", f"/admin/games/knight_online/subtopics/{new_name}/sub-subtopics/{test_sub_category}", 
+                                       update_sub_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Update Sub-Category", True, f"Updated to: {new_sub_name}")
+        
+        # Verify sub-category was updated
+        response = make_request_with_method("GET", f"/games/knight_online/subtopics/{new_name}/sub-subtopics")
+        if response and response.status_code == 200:
+            sub_subtopics = response.json()
+            if new_sub_name in sub_subtopics and test_sub_category not in sub_subtopics:
+                print_result("Verify Updated Sub-Category", True, "Sub-category name successfully updated")
+            else:
+                print_result("Verify Updated Sub-Category", False, "Sub-category update failed")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Update Sub-Category", False, f"Status: {status_code}")
+    
+    # Test 9: Delete Sub-Category - DELETE /api/admin/games/{game_id}/subtopics/{subtopic}/sub-subtopics/{sub_subtopic}
+    print("\n9. Testing Delete Sub-Category...")
+    response = make_request_with_method("DELETE", f"/admin/games/knight_online/subtopics/{new_name}/sub-subtopics/{new_sub_name}", 
+                                       token=admin_token)
+    if response and response.status_code == 200:
+        print_result("Delete Sub-Category", True, f"Deleted sub-category: {new_sub_name}")
+        
+        # Verify sub-category was deleted
+        response = make_request_with_method("GET", f"/games/knight_online/subtopics/{new_name}/sub-subtopics")
+        if response and response.status_code == 200:
+            sub_subtopics = response.json()
+            if new_sub_name not in sub_subtopics:
+                print_result("Verify Deleted Sub-Category", True, "Sub-category successfully deleted")
+            else:
+                print_result("Verify Deleted Sub-Category", False, "Sub-category still exists")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Delete Sub-Category", False, f"Status: {status_code}")
+    
+    # Test 10: Delete Main Category - DELETE /api/admin/games/{game_id}/subtopics/{subtopic}
+    print("\n10. Testing Delete Main Category...")
+    response = make_request_with_method("DELETE", f"/admin/games/knight_online/subtopics/{new_name}", 
+                                       token=admin_token)
+    if response and response.status_code == 200:
+        print_result("Delete Main Category", True, f"Deleted category: {new_name}")
+        
+        # Verify category was deleted
+        response = make_request_with_method("GET", "/admin/games", token=admin_token)
+        if response and response.status_code == 200:
+            games = response.json()
+            knight_game = next((g for g in games if g["game_id"] == "knight_online"), None)
+            if knight_game and new_name not in knight_game.get("subtopics", []):
+                print_result("Verify Deleted Category", True, "Category successfully deleted")
+            else:
+                print_result("Verify Deleted Category", False, "Category still exists")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Delete Main Category", False, f"Status: {status_code}")
+
+def test_admin_category_protection():
+    """Test Category Deletion Protection When Topics Exist"""
+    print_test_header("Admin Category Deletion Protection")
+    
+    if not admin_token or not user_tokens.get("gamer1"):
+        print_result("Category Protection", False, "Missing required tokens")
+        return
+    
+    # Test 1: Create a test category with topics
+    print("\n1. Setting up test category with topics...")
+    test_category = "Korumalı Kategori"
+    category_data = {"name": test_category}
+    
+    # Add main category
+    response = make_request_with_method("POST", "/admin/games/knight_online/subtopics", 
+                                       category_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Create Protected Category", True, f"Created: {test_category}")
+        
+        # Add sub-category
+        sub_category = "Korumalı Alt Kategori"
+        sub_data = {"name": sub_category}
+        response = make_request_with_method("POST", f"/admin/games/knight_online/subtopics/{test_category}/sub-subtopics", 
+                                           sub_data, admin_token)
+        if response and response.status_code == 200:
+            print_result("Create Protected Sub-Category", True, f"Created: {sub_category}")
+            
+            # Create a topic in this category
+            topic_data = {
+                "title": "Test Topic - Kategori Koruması",
+                "content": "Bu topic kategorinin silinmesini engellemek için oluşturuldu.",
+                "game_id": "knight_online",
+                "subtopic": test_category,
+                "sub_subtopic": sub_category
+            }
+            
+            response = make_request_with_method("POST", "/topics", topic_data, user_tokens["gamer1"])
+            if response and response.status_code == 200:
+                topic_id = response.json().get("topic_id")
+                print_result("Create Topic in Category", True, f"Topic ID: {topic_id}")
+                
+                # Test 2: Try to delete sub-category with existing topics
+                print("\n2. Testing Sub-Category Deletion Protection...")
+                response = make_request_with_method("DELETE", f"/admin/games/knight_online/subtopics/{test_category}/sub-subtopics/{sub_category}", 
+                                                   token=admin_token)
+                if response and response.status_code == 400:
+                    print_result("Sub-Category Deletion Protection", True, "Correctly prevented deletion with existing topics")
+                else:
+                    status_code = response.status_code if response else "No response"
+                    print_result("Sub-Category Deletion Protection", False, f"Expected 400, got: {status_code}")
+                
+                # Test 3: Try to delete main category with existing topics
+                print("\n3. Testing Main Category Deletion Protection...")
+                response = make_request_with_method("DELETE", f"/admin/games/knight_online/subtopics/{test_category}", 
+                                                   token=admin_token)
+                if response and response.status_code == 400:
+                    print_result("Main Category Deletion Protection", True, "Correctly prevented deletion with existing topics")
+                else:
+                    status_code = response.status_code if response else "No response"
+                    print_result("Main Category Deletion Protection", False, f"Expected 400, got: {status_code}")
+                
+                # Test 4: Delete topic first, then categories should be deletable
+                print("\n4. Testing Deletion After Topic Removal...")
+                response = make_request_with_method("DELETE", f"/admin/topics/{topic_id}", token=admin_token)
+                if response and response.status_code == 200:
+                    print_result("Delete Blocking Topic", True, "Topic deleted successfully")
+                    
+                    # Now sub-category should be deletable
+                    response = make_request_with_method("DELETE", f"/admin/games/knight_online/subtopics/{test_category}/sub-subtopics/{sub_category}", 
+                                                       token=admin_token)
+                    if response and response.status_code == 200:
+                        print_result("Delete Sub-Category After Topic Removal", True, "Sub-category deleted successfully")
+                        
+                        # Now main category should be deletable
+                        response = make_request_with_method("DELETE", f"/admin/games/knight_online/subtopics/{test_category}", 
+                                                           token=admin_token)
+                        if response and response.status_code == 200:
+                            print_result("Delete Main Category After Topic Removal", True, "Main category deleted successfully")
+                        else:
+                            status_code = response.status_code if response else "No response"
+                            print_result("Delete Main Category After Topic Removal", False, f"Status: {status_code}")
+                    else:
+                        status_code = response.status_code if response else "No response"
+                        print_result("Delete Sub-Category After Topic Removal", False, f"Status: {status_code}")
+
+def test_admin_category_data_persistence():
+    """Test Category Changes Persist and Affect Topic Filtering"""
+    print_test_header("Admin Category Data Persistence")
+    
+    if not admin_token or not user_tokens.get("gamer1"):
+        print_result("Category Persistence", False, "Missing required tokens")
+        return
+    
+    # Test 1: Create category and verify persistence
+    print("\n1. Testing Category Creation Persistence...")
+    persistent_category = "Kalıcı Test Kategorisi"
+    category_data = {"name": persistent_category}
+    
+    response = make_request_with_method("POST", "/admin/games/valorant/subtopics", 
+                                       category_data, admin_token)
+    if response and response.status_code == 200:
+        print_result("Create Persistent Category", True, f"Created: {persistent_category}")
+        
+        # Add sub-category
+        persistent_sub = "Kalıcı Alt Kategori"
+        sub_data = {"name": persistent_sub}
+        response = make_request_with_method("POST", f"/admin/games/valorant/subtopics/{persistent_category}/sub-subtopics", 
+                                           sub_data, admin_token)
+        if response and response.status_code == 200:
+            print_result("Create Persistent Sub-Category", True, f"Created: {persistent_sub}")
+            
+            # Test 2: Create topic with new categories
+            print("\n2. Testing Topic Creation with New Categories...")
+            topic_data = {
+                "title": "Yeni Kategoride Test Konusu",
+                "content": "Bu konu yeni oluşturulan kategoride test için açıldı.",
+                "game_id": "valorant",
+                "subtopic": persistent_category,
+                "sub_subtopic": persistent_sub
+            }
+            
+            response = make_request_with_method("POST", "/topics", topic_data, user_tokens["gamer1"])
+            if response and response.status_code == 200:
+                topic_id = response.json().get("topic_id")
+                print_result("Create Topic in New Category", True, f"Topic ID: {topic_id}")
+                
+                # Test 3: Verify topic filtering works with new categories
+                print("\n3. Testing Topic Filtering with New Categories...")
+                response = make_request_with_method("GET", f"/games/valorant/topics?subtopic={persistent_category}&sub_subtopic={persistent_sub}")
+                if response and response.status_code == 200:
+                    filtered_topics = response.json()
+                    if filtered_topics and len(filtered_topics) > 0:
+                        found_topic = next((t for t in filtered_topics if t.get("topic_id") == topic_id), None)
+                        if found_topic:
+                            print_result("Topic Filtering with New Categories", True, "Topic found in filtered results")
+                        else:
+                            print_result("Topic Filtering with New Categories", False, "Topic not found in filtered results")
+                    else:
+                        print_result("Topic Filtering with New Categories", False, "No topics found in filter")
+                else:
+                    status_code = response.status_code if response else "No response"
+                    print_result("Topic Filtering with New Categories", False, f"Status: {status_code}")
+                
+                # Test 4: Update category name and verify topics are updated
+                print("\n4. Testing Category Rename Updates Topics...")
+                new_category_name = "Yeniden Adlandırılmış Kategori"
+                update_data = {"name": new_category_name}
+                
+                response = make_request_with_method("PUT", f"/admin/games/valorant/subtopics/{persistent_category}", 
+                                                   update_data, admin_token)
+                if response and response.status_code == 200:
+                    print_result("Rename Category", True, f"Renamed to: {new_category_name}")
+                    
+                    # Verify topic was updated with new category name
+                    response = make_request_with_method("GET", f"/topics/{topic_id}")
+                    if response and response.status_code == 200:
+                        updated_topic = response.json()
+                        if updated_topic.get("subtopic") == new_category_name:
+                            print_result("Topic Updated with New Category Name", True, "Topic subtopic field updated correctly")
+                        else:
+                            print_result("Topic Updated with New Category Name", False, 
+                                        f"Expected: {new_category_name}, Got: {updated_topic.get('subtopic')}")
+                    else:
+                        print_result("Topic Updated with New Category Name", False, "Cannot retrieve updated topic")
+                
+                # Test 5: Update sub-category name and verify topics are updated
+                print("\n5. Testing Sub-Category Rename Updates Topics...")
+                new_sub_name = "Yeniden Adlandırılmış Alt Kategori"
+                update_sub_data = {"name": new_sub_name}
+                
+                response = make_request_with_method("PUT", f"/admin/games/valorant/subtopics/{new_category_name}/sub-subtopics/{persistent_sub}", 
+                                                   update_sub_data, admin_token)
+                if response and response.status_code == 200:
+                    print_result("Rename Sub-Category", True, f"Renamed to: {new_sub_name}")
+                    
+                    # Verify topic was updated with new sub-category name
+                    response = make_request_with_method("GET", f"/topics/{topic_id}")
+                    if response and response.status_code == 200:
+                        updated_topic = response.json()
+                        if updated_topic.get("sub_subtopic") == new_sub_name:
+                            print_result("Topic Updated with New Sub-Category Name", True, "Topic sub_subtopic field updated correctly")
+                        else:
+                            print_result("Topic Updated with New Sub-Category Name", False, 
+                                        f"Expected: {new_sub_name}, Got: {updated_topic.get('sub_subtopic')}")
+                    else:
+                        print_result("Topic Updated with New Sub-Category Name", False, "Cannot retrieve updated topic")
+                
+                # Cleanup: Delete the test topic and categories
+                print("\n6. Cleanup Test Data...")
+                make_request_with_method("DELETE", f"/admin/topics/{topic_id}", token=admin_token)
+                make_request_with_method("DELETE", f"/admin/games/valorant/subtopics/{new_category_name}/sub-subtopics/{new_sub_name}", token=admin_token)
+                make_request_with_method("DELETE", f"/admin/games/valorant/subtopics/{new_category_name}", token=admin_token)
+                print_result("Cleanup Test Data", True, "Test data cleaned up")
+
 def test_sub_subtopic_data_structure():
     """Test Sub-subtopic Data Structure in MongoDB Games Collection"""
     print_test_header("Sub-subtopic Data Structure Testing")
