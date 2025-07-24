@@ -459,6 +459,15 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
           </div>
         </div>
       </section>
+
+      {/* Create Topic Modal - Ana sayfadan konu oluşturma için */}
+      {showCreateTopic && (
+        <CreateTopicModalForHomepage
+          games={games}
+          onClose={() => setShowCreateTopic(false)}
+          onSuccess={handleTopicCreated}
+        />
+      )}
     </div>
   );
 };
