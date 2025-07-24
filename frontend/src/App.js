@@ -1953,13 +1953,29 @@ const AdminPage = () => {
                       
                       {/* Resim */}
                       <div>
-                        <label className="block text-sm font-medium mb-2">Resim (Base64)</label>
-                        <textarea
-                          value={editTopicData.image}
-                          onChange={(e) => setEditTopicData({...editTopicData, image: e.target.value})}
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500 h-20"
-                          placeholder="data:image/jpeg;base64,... (opsiyonel)"
+                        <label className="block text-sm font-medium mb-2">Resim Yükle</label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-600 file:text-white file:cursor-pointer hover:file:bg-red-700"
                         />
+                        {editTopicData.image && (
+                          <div className="mt-2">
+                            <img 
+                              src={editTopicData.image} 
+                              alt="Preview" 
+                              className="max-w-full h-32 object-cover rounded-lg"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditTopicData({...editTopicData, image: ''})}
+                              className="mt-1 text-red-400 hover:text-red-300 text-sm"
+                            >
+                              Resmi Kaldır
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                     
