@@ -2495,42 +2495,29 @@ def test_error_handling_for_homepage_creation():
         print_result("Invalid Subtopic Handling", False, f"Unexpected status: {status_code}")
 
 def run_all_tests():
-    """Run all backend tests with focus on Admin Topic Editing"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite - ADMIN TOPIC EDITING TESTING")
+    """Run all backend tests with focus on Homepage New Topic Creation"""
+    print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
+    print("🎯 FOCUS: HOMEPAGE NEW TOPIC CREATION FEATURE TESTING")
+    print("=" * 80)
     print(f"Testing against: {BASE_URL}")
-    print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"Test started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
     
     try:
-        # Run authentication first to get tokens
+        # Core functionality tests
         test_user_authentication()
-        
-        # PRIORITY: Test Admin Topic Editing Functionality
-        print("\n" + "="*80)
-        print("🎯 PRIORITY TESTING: ADMIN TOPIC EDITING FUNCTIONALITY")
-        print("="*80)
-        
-        test_admin_topic_editing()
-        
-        # Also run existing critical tests for completeness
-        print("\n" + "="*80)
-        print("🔄 EXISTING FUNCTIONALITY VERIFICATION")
-        print("="*80)
-        
         test_forum_data_structure()
         test_game_management_api()
         test_topic_crud_operations()
         test_user_profile_inventory()
+        
+        # Enhanced features tests
         test_demo_topics_verification()
         test_reply_system_comprehensive()
         test_item_images_api()
         test_inventory_with_images()
         test_topic_image_upload()
         test_topic_image_edge_cases()
-        test_admin_panel_backend()
-        test_admin_category_management_system()
-        test_admin_category_protection()
-        test_admin_category_data_persistence()
-        test_new_game_management_apis()
         
         # Sub-subtopic system tests
         test_sub_subtopic_data_structure()
@@ -2539,10 +2526,31 @@ def run_all_tests():
         test_topic_filtering_by_sub_subtopic()
         test_demo_data_sub_subtopic_verification()
         
-        print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED - ADMIN TOPIC EDITING COMPREHENSIVELY TESTED")
-        print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"{'='*60}")
+        # Admin functionality tests
+        test_admin_panel_backend()
+        test_admin_category_management_system()
+        test_admin_category_protection()
+        test_admin_category_data_persistence()
+        test_new_game_management_apis()
+        test_admin_topic_editing()
+        
+        # Topic creation functionality testing (user reported issue)
+        test_topic_creation_functionality_comprehensive()
+        
+        # NEW HOMEPAGE TOPIC CREATION TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: NEW HOMEPAGE TOPIC CREATION TESTING")
+        print("🎯" * 40)
+        
+        test_existing_functionality_verification()
+        test_homepage_new_topic_creation()
+        test_authentication_for_homepage_creation()
+        test_error_handling_for_homepage_creation()
+        
+        print("\n" + "=" * 80)
+        print("🎯 BACKEND TESTING COMPLETED!")
+        print(f"Test completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print("=" * 80)
         
     except Exception as e:
         print(f"\n❌ CRITICAL ERROR: {e}")
