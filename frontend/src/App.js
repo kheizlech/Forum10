@@ -308,6 +308,7 @@ const Header = ({ setCurrentView, currentView }) => {
 const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showCreateTopic, setShowCreateTopic] = useState(false);
   const { user } = useAuth();
 
   // Oyunları backend'den yükle
@@ -342,6 +343,13 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
     });
     setSelectedSubtopic(null);
     setCurrentView('forum');
+  };
+
+  const handleTopicCreated = () => {
+    // Topic başarıyla oluşturulduğunda yapılacak işlemler
+    setShowCreateTopic(false);
+    // İsteğe bağlı: Kullanıcıyı bilgilendir
+    alert('Konu başarıyla oluşturuldu!');
   };
 
   return (
