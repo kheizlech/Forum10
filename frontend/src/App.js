@@ -3474,7 +3474,7 @@ const CreateTopicModalForHomepage = ({ games, onClose, onSuccess }) => {
 // ============= MESSAGING SYSTEM COMPONENTS =============
 
 // Messages Page Component
-const MessagesPage = () => {
+const MessagesPage = ({ refreshUnreadCount }) => {
   const [conversations, setConversations] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
