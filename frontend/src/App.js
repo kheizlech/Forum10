@@ -3903,18 +3903,19 @@ const MessagesPage = ({ refreshUnreadCount }) => {
                       <p>Henüz mesaj yok. İlk mesajı gönderin!</p>
                     </div>
                   ) : (
-                    messages.map((message) => (
-                      <div
-                        key={message.message_id}
-                        className={`flex mb-3 ${message.sender_id === user.user_id ? 'justify-end' : 'justify-start'}`}
-                      >
+                    <div className="p-4">
+                      {messages.map((message) => (
                         <div
-                          className={`max-w-xs px-3 py-2 rounded-lg ${
-                            message.sender_id === user.user_id
-                              ? 'bg-blue-600 text-white ml-12'
-                              : 'bg-gray-700 text-white mr-12'
-                          }`}
+                          key={message.message_id}
+                          className={`flex mb-4 ${message.sender_id === user.user_id ? 'justify-end' : 'justify-start'}`}
                         >
+                          <div
+                            className={`max-w-xs px-3 py-2 rounded-lg ${
+                              message.sender_id === user.user_id
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-gray-700 text-white'
+                            }`}
+                          >
                           {message.image && (
                             <div className="mb-2">
                               <img
