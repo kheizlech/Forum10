@@ -1839,6 +1839,126 @@ const AdminPage = () => {
                   </div>
                 ))}
               </div>
+              
+              {/* Edit Topic Modal */}
+              {editingTopic && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                  <div className="bg-gray-800 rounded-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+                    <div className="flex justify-between items-center mb-4">
+                      <h3 className="text-xl font-semibold">Konuyu Düzenle</h3>
+                      <button
+                        onClick={cancelEditTopic}
+                        className="text-gray-400 hover:text-white"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      {/* Başlık */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Başlık</label>
+                        <input
+                          type="text"
+                          value={editTopicData.title}
+                          onChange={(e) => setEditTopicData({...editTopicData, title: e.target.value})}
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500"
+                          placeholder="Konu başlığı..."
+                        />
+                      </div>
+                      
+                      {/* Oyun Seçimi */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Oyun</label>
+                        <select
+                          value={editTopicData.game_id}
+                          onChange={(e) => setEditTopicData({...editTopicData, game_id: e.target.value})}
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500"
+                        >
+                          {games.map(game => (
+                            <option key={game.game_id} value={game.game_id}>
+                              {game.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      
+                      {/* Ana Kategori */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Ana Kategori</label>
+                        <select
+                          value={editTopicData.subtopic}
+                          onChange={(e) => setEditTopicData({...editTopicData, subtopic: e.target.value, sub_subtopic: ''})}
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500"
+                        >
+                          <option value="">Ana kategori seçin...</option>
+                          {editTopicData.game_id && games.find(g => g.game_id === editTopicData.game_id)?.subtopics.map(subtopic => (
+                            <option key={subtopic} value={subtopic}>
+                              {subtopic}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      
+                      {/* Alt Kategori */}
+                      {editTopicData.subtopic && (
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Alt Kategori (Opsiyonel)</label>
+                          <select
+                            value={editTopicData.sub_subtopic}
+                            onChange={(e) => setEditTopicData({...editTopicData, sub_subtopic: e.target.value})}
+                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500"
+                          >
+                            <option value="">Alt kategori seçin...</option>
+                            {games.find(g => g.game_id === editTopicData.game_id)?.sub_subtopics?.[editTopicData.subtopic]?.map(subSubtopic => (
+                              <option key={subSubtopic} value={subSubtopic}>
+                                {subSubtopic}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      
+                      {/* İçerik */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">İçerik</label>
+                        <textarea
+                          value={editTopicData.content}
+                          onChange={(e) => setEditTopicData({...editTopicData, content: e.target.value})}
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500 h-32"
+                          placeholder="Konu içeriği..."
+                        />
+                      </div>
+                      
+                      {/* Resim */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Resim (Base64)</label>
+                        <textarea
+                          value={editTopicData.image}
+                          onChange={(e) => setEditTopicData({...editTopicData, image: e.target.value})}
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500 h-20"
+                          placeholder="data:image/jpeg;base64,... (opsiyonel)"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-end space-x-3 mt-6">
+                      <button
+                        onClick={cancelEditTopic}
+                        className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+                      >
+                        İptal
+                      </button>
+                      <button
+                        onClick={updateTopic}
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                      >
+                        Güncelle
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
