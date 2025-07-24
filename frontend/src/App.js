@@ -3712,6 +3712,7 @@ const MessagesPage = ({ refreshUnreadCount }) => {
         };
         
         setMessages(prev => [...prev, newMsg]);
+        setShouldScrollToBottom(true); // Trigger scroll for new message
         setNewMessage('');
         setSelectedImage(null);
         setImagePreview(null);
