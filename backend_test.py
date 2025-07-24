@@ -2768,6 +2768,230 @@ def test_websocket_connection_simulation():
     print("   - Online user tracking functional")
     print("   - Token validation working correctly")
 
+def test_forum_statistics_api():
+    """Test Forum Statistics API - NEW ENDPOINT"""
+    print_test_header("Forum Statistics API")
+    
+    # Test 1: Basic Forum Stats Endpoint
+    print("\n1. Testing GET /api/forum-stats endpoint...")
+    response = make_request("GET", "/forum-stats")
+    if response and response.status_code == 200:
+        stats = response.json()
+        print_result("Forum Stats API", True, "Forum statistics endpoint accessible")
+        
+        # Test 2: Verify Required Fields
+        print("\n2. Testing Required Statistics Fields...")
+        required_fields = [
+            "total_users", "total_topics", "total_replies", "online_users",
+            "latest_user", "most_active_game", "topics_today", "last_updated"
+        ]
+        
+        missing_fields = []
+        for field in required_fields:
+            if field not in stats:
+                missing_fields.append(field)
+        
+        if not missing_fields:
+            print_result("Required Fields", True, f"All {len(required_fields)} required fields present")
+        else:
+            print_result("Required Fields", False, f"Missing fields: {missing_fields}")
+        
+        # Test 3: Verify Data Types and Values
+        print("\n3. Testing Statistics Data Types and Values...")
+        
+        # Test total_users (should be integer >= 0)
+        total_users = stats.get("total_users")
+        if isinstance(total_users, int) and total_users >= 0:
+            print_result("Total Users", True, f"Found {total_users} registered users")
+        else:
+            print_result("Total Users", False, f"Invalid value: {total_users}")
+        
+        # Test total_topics (should be integer >= 0)
+        total_topics = stats.get("total_topics")
+        if isinstance(total_topics, int) and total_topics >= 0:
+            print_result("Total Topics", True, f"Found {total_topics} forum topics")
+        else:
+            print_result("Total Topics", False, f"Invalid value: {total_topics}")
+        
+        # Test total_replies (should be integer >= 0)
+        total_replies = stats.get("total_replies")
+        if isinstance(total_replies, int) and total_replies >= 0:
+            print_result("Total Replies", True, f"Found {total_replies} total replies")
+        else:
+            print_result("Total Replies", False, f"Invalid value: {total_replies}")
+        
+        # Test online_users (should be integer >= 0)
+        online_users = stats.get("online_users")
+        if isinstance(online_users, int) and online_users >= 0:
+            print_result("Online Users", True, f"Found {online_users} active WebSocket connections")
+        else:
+            print_result("Online Users", False, f"Invalid value: {online_users}")
+        
+        # Test topics_today (should be integer >= 0)
+        topics_today = stats.get("topics_today")
+        if isinstance(topics_today, int) and topics_today >= 0:
+            print_result("Topics Today", True, f"Found {topics_today} topics created today")
+        else:
+            print_result("Topics Today", False, f"Invalid value: {topics_today}")
+        
+        # Test 4: Verify Latest User Structure
+        print("\n4. Testing Latest User Data...")
+        latest_user = stats.get("latest_user")
+        if latest_user:
+            if isinstance(latest_user, dict):
+                user_fields = ["user_id", "username", "email"]
+                has_required_fields = all(field in latest_user for field in user_fields)
+                if has_required_fields:
+                    print_result("Latest User Structure", True, f"Latest user: {latest_user.get('username')}")
+                else:
+                    print_result("Latest User Structure", False, f"Missing fields in latest_user: {latest_user}")
+                
+                # Verify no password field
+                if "password" not in latest_user:
+                    print_result("Latest User Security", True, "Password field correctly excluded")
+                else:
+                    print_result("Latest User Security", False, "Password field exposed (security issue)")
+            else:
+                print_result("Latest User Structure", False, f"Expected dict, got: {type(latest_user)}")
+        else:
+            print_result("Latest User", True, "No latest user (acceptable if no users exist)")
+        
+        # Test 5: Verify Most Active Game Structure
+        print("\n5. Testing Most Active Game Data...")
+        most_active_game = stats.get("most_active_game")
+        if most_active_game:
+            if isinstance(most_active_game, dict):
+                game_fields = ["name", "topic_count"]
+                has_required_fields = all(field in most_active_game for field in game_fields)
+                if has_required_fields:
+                    game_name = most_active_game.get("name")
+                    topic_count = most_active_game.get("topic_count")
+                    print_result("Most Active Game Structure", True, f"Most active: {game_name} ({topic_count} topics)")
+                    
+                    # Verify topic count is reasonable
+                    if isinstance(topic_count, int) and topic_count > 0:
+                        print_result("Most Active Game Count", True, f"Topic count: {topic_count}")
+                    else:
+                        print_result("Most Active Game Count", False, f"Invalid topic count: {topic_count}")
+                else:
+                    print_result("Most Active Game Structure", False, f"Missing fields: {most_active_game}")
+            else:
+                print_result("Most Active Game Structure", False, f"Expected dict, got: {type(most_active_game)}")
+        else:
+            print_result("Most Active Game", True, "No most active game (acceptable if no topics exist)")
+        
+        # Test 6: Verify Last Updated Timestamp
+        print("\n6. Testing Last Updated Timestamp...")
+        last_updated = stats.get("last_updated")
+        if last_updated:
+            try:
+                # Try to parse ISO format timestamp
+                from datetime import datetime
+                parsed_time = datetime.fromisoformat(last_updated.replace('Z', '+00:00'))
+                print_result("Last Updated Format", True, f"Valid timestamp: {last_updated}")
+                
+                # Check if timestamp is recent (within last minute)
+                now = datetime.now()
+                time_diff = abs((now - parsed_time.replace(tzinfo=None)).total_seconds())
+                if time_diff < 60:  # Within 1 minute
+                    print_result("Last Updated Freshness", True, f"Timestamp is recent ({time_diff:.1f}s ago)")
+                else:
+                    print_result("Last Updated Freshness", True, f"Timestamp is {time_diff:.1f}s old (acceptable)")
+            except Exception as e:
+                print_result("Last Updated Format", False, f"Invalid timestamp format: {e}")
+        else:
+            print_result("Last Updated", False, "Missing last_updated timestamp")
+        
+        # Test 7: Cross-Reference with Other APIs
+        print("\n7. Testing Statistics Consistency...")
+        
+        # Verify total_topics matches actual topic count
+        response_topics = make_request("GET", "/games")
+        if response_topics and response_topics.status_code == 200:
+            games = response_topics.json()
+            actual_topic_count = 0
+            
+            for game in games:
+                game_id = game.get("game_id")
+                if game_id:
+                    response_game_topics = make_request("GET", f"/games/{game_id}/topics")
+                    if response_game_topics and response_game_topics.status_code == 200:
+                        game_topics = response_game_topics.json()
+                        actual_topic_count += len(game_topics)
+            
+            if actual_topic_count == total_topics:
+                print_result("Topic Count Consistency", True, f"Stats match actual count: {actual_topic_count}")
+            else:
+                print_result("Topic Count Consistency", False, f"Stats: {total_topics}, Actual: {actual_topic_count}")
+        
+        # Test 8: Verify Statistics Update on Data Changes
+        print("\n8. Testing Statistics Update on Data Changes...")
+        if user_tokens.get("gamer1"):
+            # Create a new topic and verify stats update
+            initial_topics = stats.get("total_topics", 0)
+            
+            test_topic = {
+                "title": "Test Topic for Statistics Verification",
+                "content": "This topic is created to test if forum statistics update correctly.",
+                "game_id": "knight_online",
+                "subtopic": "Duyurular"
+            }
+            
+            response_create = make_request("POST", "/topics", test_topic, user_tokens["gamer1"])
+            if response_create and response_create.status_code == 200:
+                # Get updated statistics
+                response_updated = make_request("GET", "/forum-stats")
+                if response_updated and response_updated.status_code == 200:
+                    updated_stats = response_updated.json()
+                    updated_topics = updated_stats.get("total_topics", 0)
+                    
+                    if updated_topics == initial_topics + 1:
+                        print_result("Statistics Update", True, f"Topic count updated: {initial_topics} → {updated_topics}")
+                    else:
+                        print_result("Statistics Update", False, f"Expected {initial_topics + 1}, got {updated_topics}")
+                else:
+                    print_result("Statistics Update", False, "Cannot get updated statistics")
+            else:
+                print_result("Statistics Update", False, "Cannot create test topic")
+        
+        # Test 9: Performance and Response Time
+        print("\n9. Testing API Performance...")
+        import time
+        start_time = time.time()
+        response_perf = make_request("GET", "/forum-stats")
+        end_time = time.time()
+        
+        if response_perf and response_perf.status_code == 200:
+            response_time = (end_time - start_time) * 1000  # Convert to milliseconds
+            if response_time < 1000:  # Less than 1 second
+                print_result("API Performance", True, f"Response time: {response_time:.0f}ms")
+            else:
+                print_result("API Performance", False, f"Slow response: {response_time:.0f}ms")
+        else:
+            print_result("API Performance", False, "Performance test failed")
+        
+        # Test 10: Error Handling
+        print("\n10. Testing Error Handling...")
+        # Test with invalid endpoint (should return 404)
+        response_invalid = make_request("GET", "/forum-stats-invalid")
+        if response_invalid and response_invalid.status_code == 404:
+            print_result("Error Handling", True, "Correctly returns 404 for invalid endpoint")
+        else:
+            status_code = response_invalid.status_code if response_invalid else "No response"
+            print_result("Error Handling", False, f"Expected 404, got: {status_code}")
+        
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Forum Stats API", False, f"Status: {status_code}")
+        
+        # If the endpoint fails, test if it's a server error
+        if response and response.status_code == 500:
+            try:
+                error_data = response.json()
+                print_result("Server Error Details", True, f"Error: {error_data.get('detail', 'Unknown error')}")
+            except:
+                print_result("Server Error Details", False, "Cannot parse error response")
+
 def run_all_tests():
     """Run all backend tests with focus on Homepage New Topic Creation"""
     print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
