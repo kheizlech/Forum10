@@ -267,6 +267,13 @@ const Header = ({ setCurrentView, currentView }) => {
                     text="Profil"
                   />
                   
+                  <MobileNavButton 
+                    onClick={() => { setCurrentView('messages'); setIsMobileMenuOpen(false); }}
+                    isActive={currentView === 'messages'}
+                    icon="💬"
+                    text="Mesajlar"
+                  />
+                  
                   {user.role === 'admin' && (
                     <MobileNavButton 
                       onClick={() => { setCurrentView('admin'); setIsMobileMenuOpen(false); }}
