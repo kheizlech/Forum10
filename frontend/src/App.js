@@ -2215,6 +2215,31 @@ const GameEditForm = ({ game, onSave, onCancel, loading }) => {
     grid_order: game.grid_order || 0
   });
 
+  // Görsel yükleme fonksiyonu
+  const handleImageUploadForEdit = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      // Dosya boyutu kontrolü (5MB limit)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Dosya boyutu 5MB\'dan küçük olmalıdır!');
+        return;
+      }
+
+      // Dosya türü kontrolü
+      if (!file.type.startsWith('image/')) {
+        alert('Lütfen sadece resim dosyası seçin!');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const base64 = e.target.result;
+        setFormData(prev => ({ ...prev, image: base64 }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSave = () => {
     if (!formData.name.trim()) {
       alert('Oyun adı gerekli!');
