@@ -131,6 +131,7 @@ function App() {
             />
           )}
           {currentView === 'profile' && <ProfilePage />}
+          {currentView === 'messages' && <MessagesPage />}
           {currentView === 'admin' && <AdminPage />}
         </main>
       </div>
