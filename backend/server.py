@@ -637,6 +637,37 @@ async def delete_topic(topic_id: str, current_user = Depends(verify_token)):
     
     return {"message": "Topic deleted successfully"}
 
+@app.put("/api/admin/topics/{topic_id}")
+async def update_topic(topic_id: str, topic: Topic, current_user = Depends(verify_token)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Check if topic exists
+    existing_topic = topics_collection.find_one({"topic_id": topic_id})
+    if not existing_topic:
+        raise HTTPException(status_code=404, detail="Topic not found")
+    
+    # Update topic data
+    update_data = {
+        "title": topic.title,
+        "content": topic.content,
+        "game_id": topic.game_id,
+        "subtopic": topic.subtopic,
+        "sub_subtopic": topic.sub_subtopic,
+        "image": topic.image,
+        "updated_at": datetime.utcnow()
+    }
+    
+    result = topics_collection.update_one(
+        {"topic_id": topic_id},
+        {"$set": update_data}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=400, detail="Topic update failed")
+    
+    return {"message": "Topic updated successfully"}
+
 @app.get("/api/admin/users")
 async def get_all_users(current_user = Depends(verify_token)):
     if current_user["role"] != "admin":
