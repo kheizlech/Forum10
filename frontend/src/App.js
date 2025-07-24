@@ -1475,8 +1475,11 @@ const ProfilePage = () => {
 
 // Admin Page Component
 const AdminPage = () => {
+  const [activeTab, setActiveTab] = useState('users'); // users, topics, categories
   const [allUsers, setAllUsers] = useState([]);
   const [allTopics, setAllTopics] = useState([]);
+  const [games, setGames] = useState([]);
+  const [selectedGame, setSelectedGame] = useState('knight_online');
   const [loading, setLoading] = useState(false);
   const { user, token } = useAuth();
 
@@ -1489,11 +1492,14 @@ const AdminPage = () => {
   const loadAdminData = async () => {
     setLoading(true);
     try {
-      const [usersResponse, topicsResponse] = await Promise.all([
+      const [usersResponse, topicsResponse, gamesResponse] = await Promise.all([
         fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/users`, {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
         fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games/knight_online/topics`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games`, {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ]);
@@ -1506,6 +1512,11 @@ const AdminPage = () => {
       if (topicsResponse.ok) {
         const topics = await topicsResponse.json();
         setAllTopics(topics);
+      }
+
+      if (gamesResponse.ok) {
+        const gamesData = await gamesResponse.json();
+        setGames(gamesData);
       }
     } catch (err) {
       console.error('Admin data loading error:', err);
@@ -1541,13 +1552,128 @@ const AdminPage = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
-      <h2 className="text-3xl font-bold">Admin Panel</h2>
+      <h2 className="text-3xl font-bold bg-gradient-to-r from-red-400 to-red-600 bg-clip-text text-transparent">Admin Panel</h2>
+
+      {/* Tab Navigation */}
+      <div className="flex space-x-1 bg-gray-800/50 rounded-xl p-1">
+        {[
+          { key: 'users', label: '👥 Kullanıcılar', icon: '👥' },
+          { key: 'topics', label: '📝 Konular', icon: '📝' },
+          { key: 'categories', label: '📁 Kategoriler', icon: '📁' }
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`flex-1 py-3 px-6 rounded-lg font-medium transition-all duration-200 flex items-center justify-center space-x-2 ${
+              activeTab === tab.key
+                ? 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-lg'
+                : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+            }`}
+          >
+            <span>{tab.icon}</span>
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
 
       {loading ? (
         <div className="text-center py-8">
-          <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+          <div className="animate-spin w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full mx-auto"></div>
           <p className="mt-2">Veriler yükleniyor...</p>
         </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Users Tab */}
+          {activeTab === 'users' && (
+            <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+              <h3 className="text-xl font-semibold mb-4 flex items-center space-x-2">
+                <span>👥</span>
+                <span>Kullanıcılar ({allUsers.length})</span>
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-gray-700">
+                      <th className="py-3 px-4">Kullanıcı Adı</th>
+                      <th className="py-3 px-4">E-posta</th>
+                      <th className="py-3 px-4">Rol</th>
+                      <th className="py-3 px-4">Kayıt Tarihi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allUsers.map((userData) => (
+                      <tr key={userData.user_id} className="border-b border-gray-700/50 hover:bg-gray-700/20">
+                        <td className="py-3 px-4 font-medium">{userData.username}</td>
+                        <td className="py-3 px-4 text-gray-300">{userData.email}</td>
+                        <td className="py-3 px-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            userData.role === 'admin' 
+                              ? 'bg-red-600/20 text-red-400 border border-red-600/30' 
+                              : 'bg-blue-600/20 text-blue-400 border border-blue-600/30'
+                          }`}>
+                            {userData.role}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-gray-400">
+                          {new Date(userData.created_at).toLocaleDateString('tr-TR')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Topics Tab */}
+          {activeTab === 'topics' && (
+            <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+              <h3 className="text-xl font-semibold mb-4 flex items-center space-x-2">
+                <span>📝</span>
+                <span>Konular ({allTopics.length})</span>
+              </h3>
+              <div className="space-y-4">
+                {allTopics.map((topic) => (
+                  <div key={topic.topic_id} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-lg mb-2">{topic.title}</h4>
+                        <div className="flex items-center space-x-4 text-sm text-gray-400 mb-2">
+                          <span>📁 {topic.subtopic}</span>
+                          {topic.sub_subtopic && <span>📂 {topic.sub_subtopic}</span>}
+                          <span>👤 {topic.author}</span>
+                          <span>📅 {new Date(topic.created_at).toLocaleDateString('tr-TR')}</span>
+                        </div>
+                        <p className="text-gray-300 text-sm line-clamp-2">{topic.content}</p>
+                      </div>
+                      <button
+                        onClick={() => deleteTopic(topic.topic_id)}
+                        className="ml-4 px-3 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-all duration-200 border border-red-600/30 hover:border-red-600/50"
+                      >
+                        🗑️ Sil
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Categories Tab */}
+          {activeTab === 'categories' && (
+            <CategoryManagement 
+              games={games} 
+              selectedGame={selectedGame} 
+              setSelectedGame={setSelectedGame}
+              token={token}
+              onRefresh={loadAdminData}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
       ) : (
         <>
           <div className="bg-gray-800 rounded-2xl p-8">
