@@ -675,6 +675,7 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
               </span>
             </div>
           </div>
+          </>
         ) : (
           <div className="text-center text-gray-400 py-8">
             İstatistikler yüklenemedi
