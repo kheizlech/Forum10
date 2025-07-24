@@ -1621,8 +1621,8 @@ def test_demo_data_sub_subtopic_verification():
                 f"Total topics with sub-subtopic: {total_topics_with_sub_subtopic}")
 
 def run_all_tests():
-    """Run all backend tests with focus on Sub-subtopic System"""
-    print("🎮 Turkish Gaming Forum Backend API Test Suite - COMPREHENSIVE SUB-SUBTOPIC SYSTEM TESTING")
+    """Run all backend tests with focus on Admin Category Management System"""
+    print("🎮 Turkish Gaming Forum Backend API Test Suite - ADMIN CATEGORY MANAGEMENT SYSTEM TESTING")
     print(f"Testing against: {BASE_URL}")
     print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
@@ -1630,16 +1630,14 @@ def run_all_tests():
         # Run authentication first to get tokens
         test_user_authentication()
         
-        # PRIORITY: Test Sub-subtopic System Comprehensively
+        # PRIORITY: Test Admin Category Management System
         print("\n" + "="*80)
-        print("🎯 PRIORITY TESTING: SUB-SUBTOPIC SYSTEM COMPREHENSIVE TESTING")
+        print("🎯 PRIORITY TESTING: ADMIN CATEGORY MANAGEMENT SYSTEM")
         print("="*80)
         
-        test_sub_subtopic_data_structure()
-        test_sub_subtopic_api_endpoint()
-        test_topic_creation_with_sub_subtopic()
-        test_topic_filtering_by_sub_subtopic()
-        test_demo_data_sub_subtopic_verification()
+        test_admin_category_management_system()
+        test_admin_category_protection()
+        test_admin_category_data_persistence()
         
         # Also run existing critical tests for completeness
         print("\n" + "="*80)
@@ -1658,8 +1656,15 @@ def run_all_tests():
         test_topic_image_edge_cases()
         test_admin_panel_backend()
         
+        # Sub-subtopic system tests
+        test_sub_subtopic_data_structure()
+        test_sub_subtopic_api_endpoint()
+        test_topic_creation_with_sub_subtopic()
+        test_topic_filtering_by_sub_subtopic()
+        test_demo_data_sub_subtopic_verification()
+        
         print(f"\n{'='*60}")
-        print("🏁 ALL TESTS COMPLETED - SUB-SUBTOPIC SYSTEM COMPREHENSIVELY TESTED")
+        print("🏁 ALL TESTS COMPLETED - ADMIN CATEGORY MANAGEMENT SYSTEM COMPREHENSIVELY TESTED")
         print(f"Finished at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}")
         
