@@ -818,13 +818,17 @@ async def update_sub_subtopic(game_id: str, subtopic: str, old_sub_subtopic: str
     if new_name in existing_sub_subtopics and new_name != old_sub_subtopic:
         raise HTTPException(status_code=400, detail="Bu alt kategori adı zaten mevcut")
     
-    # Alt kategoriyi güncelle
+    # Alt kategoriyi güncelle - İki ayrı işlem olarak yap
+    # Önce eski adı çıkar
     games_collection.update_one(
         {"game_id": game_id},
-        {
-            "$pull": {f"sub_subtopics.{subtopic}": old_sub_subtopic},
-            "$push": {f"sub_subtopics.{subtopic}": new_name}
-        }
+        {"$pull": {f"sub_subtopics.{subtopic}": old_sub_subtopic}}
+    )
+    
+    # Sonra yeni adı ekle
+    games_collection.update_one(
+        {"game_id": game_id},
+        {"$push": {f"sub_subtopics.{subtopic}": new_name}}
     )
     
     # İlgili konuları güncelle
