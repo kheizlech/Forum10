@@ -354,37 +354,44 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </p>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-        {games.map((game) => (
-          <div
-            key={game.id}
-            className="group relative overflow-hidden rounded-xl bg-gray-800 shadow-2xl cursor-pointer transform transition-all duration-300 hover:scale-105 hover:shadow-3xl"
-            onClick={() => handleGameClick(game)}
-          >
-            <div className="aspect-video overflow-hidden">
-              <img
-                src={game.image}
-                alt={game.name}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-80"></div>
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-gray-300">Oyunlar yükleniyor...</p>
+        </div>
+      ) : (
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          {games.map((game) => (
+            <div
+              key={game.game_id}
+              className="group relative overflow-hidden rounded-xl bg-gray-800 shadow-2xl cursor-pointer transform transition-all duration-300 hover:scale-105 hover:shadow-3xl"
+              onClick={() => handleGameClick(game)}
+            >
+              <div className="aspect-video overflow-hidden">
+                <img
+                  src={game.image}
+                  alt={game.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-80"></div>
+              </div>
+              
+              <div className="absolute bottom-0 left-0 right-0 p-6">
+                <h3 className="text-2xl font-bold mb-2 text-white group-hover:text-blue-400 transition-colors">
+                  {game.name}
+                </h3>
+                <p className="text-gray-300 group-hover:text-white transition-colors">
+                  {game.description}
+                </p>
+              </div>
+              
+              <div className="absolute top-4 right-4">
+                <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+              </div>
             </div>
-            
-            <div className="absolute bottom-0 left-0 right-0 p-6">
-              <h3 className="text-2xl font-bold mb-2 text-white group-hover:text-blue-400 transition-colors">
-                {game.name}
-              </h3>
-              <p className="text-gray-300 group-hover:text-white transition-colors">
-                {game.description}
-              </p>
-            </div>
-            
-            <div className="absolute top-4 right-4">
-              <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
-            </div>
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+      )}
 
       <section className="bg-gray-800 rounded-2xl p-8 max-w-4xl mx-auto">
         <h3 className="text-3xl font-bold mb-6 text-center">Forum Özellikleri</h3>
