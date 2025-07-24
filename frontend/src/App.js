@@ -3797,7 +3797,7 @@ const MessagesPage = ({ refreshUnreadCount }) => {
             </div>
 
             {/* Conversations List */}
-            <div className="overflow-y-auto h-full">
+            <div className="overflow-y-auto h-full flex justify-end p-10" style={{ margin: '30px 0px' }}>
               {conversations.length === 0 ? (
                 <div className="p-4 text-center text-gray-400">
                   <div className="text-4xl mb-2">💭</div>
