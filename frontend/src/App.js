@@ -1660,6 +1660,60 @@ const AdminPage = () => {
     }
   };
 
+  const startEditTopic = (topic) => {
+    setEditingTopic(topic.topic_id);
+    setEditTopicData({
+      title: topic.title,
+      content: topic.content,
+      game_id: topic.game_id,
+      subtopic: topic.subtopic,
+      sub_subtopic: topic.sub_subtopic || '',
+      image: topic.image || ''
+    });
+  };
+
+  const cancelEditTopic = () => {
+    setEditingTopic(null);
+    setEditTopicData({
+      title: '',
+      content: '',
+      game_id: '',
+      subtopic: '',
+      sub_subtopic: '',
+      image: ''
+    });
+  };
+
+  const updateTopic = async () => {
+    if (!editTopicData.title.trim() || !editTopicData.content.trim()) {
+      alert('Başlık ve içerik alanları boş olamaz');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/topics/${editingTopic}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(editTopicData)
+      });
+
+      if (response.ok) {
+        cancelEditTopic();
+        loadAdminData();
+        alert('Konu başarıyla güncellendi!');
+      } else {
+        const error = await response.json();
+        alert('Hata: ' + (error.detail || 'Konu güncellenirken hata oluştu'));
+      }
+    } catch (err) {
+      console.error('Topic update error:', err);
+      alert('Konu güncelleme hatası');
+    }
+  };
+
   if (!user || user.role !== 'admin') {
     return (
       <div className="text-center py-12">
