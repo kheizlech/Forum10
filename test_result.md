@@ -458,6 +458,18 @@ test_plan:
   test_all: false
   test_priority: "high_first"
 
+  - task: "Homepage New Topic Button - Anasayfa Konu Açma Butonu"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "YENI ÖZELLİK: Ana sayfaya 'Yeni Konu Aç' butonu eklendi. Buton yalnızca kayıtlı kullanıcılar için görünüyor ve 'Oyun Forumu'na Hoş Geldiniz' mesajının altında konumlanıyor. Özel CreateTopicModalForHomepage component'i oluşturuldu. Modal oyun seçimi, kategori seçimi, resim yükleme ve tam konu oluşturma özelliklerini içeriyor. Yeşil gradient buton tasarımı ile öne çıkıyor."
+
 agent_communication:
   - agent: "main"
     message: "Implemented complete Turkish gaming forum with all requested features. Backend uses FastAPI with JWT auth, MongoDB for data storage, and includes demo data with admin user (admin/admin123). Frontend is React-based with beautiful gaming UI, Turkish language, and all requested functionality. Ready for comprehensive backend testing."
