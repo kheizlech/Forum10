@@ -1674,64 +1674,394 @@ const AdminPage = () => {
     </div>
   );
 };
-      ) : (
-        <>
-          <div className="bg-gray-800 rounded-2xl p-8">
-            <h3 className="text-2xl font-semibold mb-6">Kullanıcılar</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-700">
-                    <th className="text-left py-3">Kullanıcı Adı</th>
-                    <th className="text-left py-3">E-posta</th>
-                    <th className="text-left py-3">Rol</th>
-                    <th className="text-left py-3">Kayıt Tarihi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {allUsers.map((user) => (
-                    <tr key={user.user_id} className="border-b border-gray-700">
-                      <td className="py-3">{user.username}</td>
-                      <td className="py-3">{user.email}</td>
-                      <td className="py-3">
-                        <span className={`px-2 py-1 rounded text-xs ${
-                          user.role === 'admin' ? 'bg-red-600' : 'bg-blue-600'
-                        }`}>
-                          {user.role}
-                        </span>
-                      </td>
-                      <td className="py-3">
-                        {new Date(user.created_at).toLocaleDateString('tr-TR')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+// Category Management Component
+const CategoryManagement = ({ games, selectedGame, setSelectedGame, token, onRefresh }) => {
+  const [editingSubtopic, setEditingSubtopic] = useState(null);
+  const [editingSubSubtopic, setEditingSubSubtopic] = useState(null);
+  const [newSubtopicName, setNewSubtopicName] = useState('');
+  const [newSubSubtopicName, setNewSubSubtopicName] = useState('');
+  const [showAddSubtopic, setShowAddSubtopic] = useState(false);
+  const [showAddSubSubtopic, setShowAddSubSubtopic] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const currentGame = games.find(g => g.game_id === selectedGame);
+
+  const showNotification = (message, type = 'success') => {
+    // Simple notification - you can enhance this
+    alert(message);
+  };
+
+  const addSubtopic = async () => {
+    if (!newSubtopicName.trim()) return;
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${selectedGame}/subtopics`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name: newSubtopicName.trim() })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        showNotification(result.message, 'success');
+        setNewSubtopicName('');
+        setShowAddSubtopic(false);
+        onRefresh();
+      } else {
+        const error = await response.json();
+        showNotification(error.detail, 'error');
+      }
+    } catch (err) {
+      showNotification('Bir hata oluştu', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteSubtopic = async (subtopic) => {
+    if (!window.confirm(`'${subtopic}' kategorisini silmek istediğinizden emin misiniz?`)) return;
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${selectedGame}/subtopics/${encodeURIComponent(subtopic)}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        showNotification(result.message, 'success');
+        onRefresh();
+      } else {
+        const error = await response.json();
+        showNotification(error.detail, 'error');
+      }
+    } catch (err) {
+      showNotification('Bir hata oluştu', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateSubtopic = async (oldName, newName) => {
+    if (!newName.trim() || oldName === newName.trim()) {
+      setEditingSubtopic(null);
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${selectedGame}/subtopics/${encodeURIComponent(oldName)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name: newName.trim() })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        showNotification(result.message, 'success');
+        setEditingSubtopic(null);
+        onRefresh();
+      } else {
+        const error = await response.json();
+        showNotification(error.detail, 'error');
+      }
+    } catch (err) {
+      showNotification('Bir hata oluştu', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addSubSubtopic = async (subtopic) => {
+    if (!newSubSubtopicName.trim()) return;
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${selectedGame}/subtopics/${encodeURIComponent(subtopic)}/sub-subtopics`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name: newSubSubtopicName.trim() })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        showNotification(result.message, 'success');
+        setNewSubSubtopicName('');
+        setShowAddSubSubtopic(null);
+        onRefresh();
+      } else {
+        const error = await response.json();
+        showNotification(error.detail, 'error');
+      }
+    } catch (err) {
+      showNotification('Bir hata oluştu', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteSubSubtopic = async (subtopic, subSubtopic) => {
+    if (!window.confirm(`'${subSubtopic}' alt kategorisini silmek istediğinizden emin misiniz?`)) return;
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${selectedGame}/subtopics/${encodeURIComponent(subtopic)}/sub-subtopics/${encodeURIComponent(subSubtopic)}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        showNotification(result.message, 'success');
+        onRefresh();
+      } else {
+        const error = await response.json();
+        showNotification(error.detail, 'error');
+      }
+    } catch (err) {
+      showNotification('Bir hata oluştu', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateSubSubtopic = async (subtopic, oldName, newName) => {
+    if (!newName.trim() || oldName === newName.trim()) {
+      setEditingSubSubtopic(null);
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/games/${selectedGame}/subtopics/${encodeURIComponent(subtopic)}/sub-subtopics/${encodeURIComponent(oldName)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name: newName.trim() })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        showNotification(result.message, 'success');
+        setEditingSubSubtopic(null);
+        onRefresh();
+      } else {
+        const error = await response.json();
+        showNotification(error.detail, 'error');
+      }
+    } catch (err) {
+      showNotification('Bir hata oluştu', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-xl font-semibold flex items-center space-x-2">
+          <span>📁</span>
+          <span>Kategori Yönetimi</span>
+        </h3>
+        
+        {/* Game Selector */}
+        <select
+          value={selectedGame}
+          onChange={(e) => setSelectedGame(e.target.value)}
+          className="bg-gray-700 text-white rounded-lg px-4 py-2 border border-gray-600 focus:border-red-500 focus:outline-none"
+        >
+          {games.map((game) => (
+            <option key={game.game_id} value={game.game_id}>
+              {game.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {currentGame && (
+        <div className="space-y-6">
+          {/* Add New Main Category */}
+          <div className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => setShowAddSubtopic(!showAddSubtopic)}
+                className="px-4 py-2 bg-green-600/20 hover:bg-green-600/30 text-green-400 rounded-lg transition-all duration-200 border border-green-600/30 hover:border-green-600/50"
+              >
+                ➕ Yeni Ana Kategori
+              </button>
             </div>
+            
+            {showAddSubtopic && (
+              <div className="mt-4 flex items-center space-x-3">
+                <input
+                  type="text"
+                  value={newSubtopicName}
+                  onChange={(e) => setNewSubtopicName(e.target.value)}
+                  placeholder="Kategori adı..."
+                  className="flex-1 bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+                  onKeyPress={(e) => e.key === 'Enter' && addSubtopic()}
+                />
+                <button
+                  onClick={addSubtopic}
+                  disabled={loading}
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50"
+                >
+                  Ekle
+                </button>
+                <button
+                  onClick={() => {
+                    setShowAddSubtopic(false);
+                    setNewSubtopicName('');
+                  }}
+                  className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+                >
+                  İptal
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="bg-gray-800 rounded-2xl p-8">
-            <h3 className="text-2xl font-semibold mb-6">Konular</h3>
-            <div className="space-y-4">
-              {allTopics.map((topic) => (
-                <div key={topic.topic_id} className="bg-gray-700 rounded-lg p-4 flex items-center justify-between">
-                  <div>
-                    <h4 className="font-semibold">{topic.title}</h4>
-                    <p className="text-sm text-gray-300">
-                      {topic.subtopic}{topic.sub_subtopic ? ` > ${topic.sub_subtopic}` : ''} • {topic.author} • {new Date(topic.created_at).toLocaleDateString('tr-TR')}
-                    </p>
+          {/* Main Categories List */}
+          <div className="space-y-4">
+            {currentGame.subtopics?.map((subtopic) => (
+              <div key={subtopic} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
+                {/* Main Category Header */}
+                <div className="flex items-center justify-between mb-4">
+                  {editingSubtopic === subtopic ? (
+                    <div className="flex items-center space-x-3 flex-1">
+                      <input
+                        type="text"
+                        defaultValue={subtopic}
+                        className="flex-1 bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-blue-500 focus:outline-none"
+                        onKeyPress={(e) => {
+                          if (e.key === 'Enter') {
+                            updateSubtopic(subtopic, e.target.value);
+                          }
+                        }}
+                        onBlur={(e) => updateSubtopic(subtopic, e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-3">
+                      <span className="text-lg font-medium">📁 {subtopic}</span>
+                      <span className="text-sm text-gray-400">
+                        ({currentGame.sub_subtopics?.[subtopic]?.length || 0} alt kategori)
+                      </span>
+                    </div>
+                  )}
+                  
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => setEditingSubtopic(editingSubtopic === subtopic ? null : subtopic)}
+                      className="px-3 py-1 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg transition-all duration-200 border border-blue-600/30 hover:border-blue-600/50"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      onClick={() => deleteSubtopic(subtopic)}
+                      className="px-3 py-1 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-all duration-200 border border-red-600/30 hover:border-red-600/50"
+                    >
+                      🗑️
+                    </button>
                   </div>
-                  <button
-                    onClick={() => deleteTopic(topic.topic_id)}
-                    className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
-                  >
-                    Sil
-                  </button>
                 </div>
-              ))}
-            </div>
+
+                {/* Sub-categories */}
+                <div className="space-y-2">
+                  {currentGame.sub_subtopics?.[subtopic]?.map((subSubtopic) => (
+                    <div key={subSubtopic} className="flex items-center justify-between bg-gray-600/30 rounded-lg p-3 ml-4">
+                      {editingSubSubtopic === `${subtopic}-${subSubtopic}` ? (
+                        <input
+                          type="text"
+                          defaultValue={subSubtopic}
+                          className="flex-1 bg-gray-500 text-white rounded-lg px-3 py-1 border border-gray-400 focus:border-blue-500 focus:outline-none"
+                          onKeyPress={(e) => {
+                            if (e.key === 'Enter') {
+                              updateSubSubtopic(subtopic, subSubtopic, e.target.value);
+                            }
+                          }}
+                          onBlur={(e) => updateSubSubtopic(subtopic, subSubtopic, e.target.value)}
+                          autoFocus
+                        />
+                      ) : (
+                        <span className="text-gray-300">📂 {subSubtopic}</span>
+                      )}
+                      
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => setEditingSubSubtopic(
+                            editingSubSubtopic === `${subtopic}-${subSubtopic}` ? null : `${subtopic}-${subSubtopic}`
+                          )}
+                          className="px-2 py-1 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded text-sm border border-blue-600/30 hover:border-blue-600/50"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          onClick={() => deleteSubSubtopic(subtopic, subSubtopic)}
+                          className="px-2 py-1 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded text-sm border border-red-600/30 hover:border-red-600/50"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {/* Add Sub-category */}
+                  {showAddSubSubtopic === subtopic ? (
+                    <div className="flex items-center space-x-3 ml-4">
+                      <input
+                        type="text"
+                        value={newSubSubtopicName}
+                        onChange={(e) => setNewSubSubtopicName(e.target.value)}
+                        placeholder="Alt kategori adı..."
+                        className="flex-1 bg-gray-600 text-white rounded-lg px-3 py-2 border border-gray-500 focus:border-green-500 focus:outline-none"
+                        onKeyPress={(e) => e.key === 'Enter' && addSubSubtopic(subtopic)}
+                      />
+                      <button
+                        onClick={() => addSubSubtopic(subtopic)}
+                        disabled={loading}
+                        className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        Ekle
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowAddSubSubtopic(null);
+                          setNewSubSubtopicName('');
+                        }}
+                        className="px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+                      >
+                        İptal
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setShowAddSubSubtopic(subtopic)}
+                      className="ml-4 px-3 py-2 bg-green-600/20 hover:bg-green-600/30 text-green-400 rounded-lg transition-all duration-200 border border-green-600/30 hover:border-green-600/50 text-sm"
+                    >
+                      ➕ Alt Kategori Ekle
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
