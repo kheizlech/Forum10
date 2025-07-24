@@ -333,7 +333,12 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   }, []);
 
   const handleGameClick = (game) => {
-    setSelectedGame(game);
+    setSelectedGame({
+      id: game.game_id,
+      name: game.name,
+      image: game.image,
+      description: game.description
+    });
     setSelectedSubtopic(null);
     setCurrentView('forum');
   };
