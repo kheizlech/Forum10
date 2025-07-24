@@ -637,9 +637,15 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
   const [showCreateTopic, setShowCreateTopic] = useState(false);
   const [selectedSubSubtopic, setSelectedSubSubtopic] = useState(null);
   const [subSubtopics, setSubSubtopics] = useState([]);
+  const [gameCategories, setGameCategories] = useState(null);
   const { user, token } = useAuth();
 
-  const subtopics = ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'];
+  // Dinamik kategorileri yükle
+  useEffect(() => {
+    if (selectedGame) {
+      loadGameCategories();
+    }
+  }, [selectedGame]);
 
   // Alt konuları yükle
   useEffect(() => {
@@ -656,6 +662,19 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
       loadTopics();
     }
   }, [selectedGame, selectedSubtopic, selectedSubSubtopic]);
+
+  const loadGameCategories = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games`);
+      if (response.ok) {
+        const games = await response.json();
+        const currentGame = games.find(g => g.game_id === selectedGame.id);
+        setGameCategories(currentGame);
+      }
+    } catch (err) {
+      console.error('Game categories loading error:', err);
+    }
+  };
 
   const loadSubSubtopics = async () => {
     try {
@@ -700,81 +719,166 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
     }
   };
 
+  // Aktif kategori sayısını al
+  const getActiveTopicCount = (subtopic) => {
+    if (!subtopic) {
+      return topics.length;
+    }
+    return topics.filter(topic => topic.subtopic === subtopic).length;
+  };
+
   return (
     <div className="space-y-6">
-      <div className="bg-gray-800 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-3xl font-bold">{selectedGame?.name} Forum</h2>
+      {/* Ana Başlık */}
+      <div className="bg-gradient-to-r from-gray-800/80 to-gray-900/80 rounded-2xl p-6 border border-gray-700/50">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-purple-600 bg-clip-text text-transparent">
+              {selectedGame?.name} Forum
+            </h1>
+            <p className="text-gray-400 mt-2">
+              Topluluk ile bilgi paylaş, deneyimlerini anlat
+            </p>
+          </div>
           {user && (
             <button
               onClick={() => setShowCreateTopic(true)}
-              className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg transition-colors"
+              className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 shadow-lg shadow-blue-500/25"
             >
-              Yeni Konu Aç
+              <span>📝</span>
+              <span>Yeni Konu Aç</span>
             </button>
           )}
         </div>
+      </div>
 
-        <div className="flex flex-wrap gap-3 mb-6">
-          <button
-            onClick={() => {
-              setSelectedSubtopic(null);
-              setSelectedSubSubtopic(null);
-            }}
-            className={`px-4 py-2 rounded-lg transition-colors ${
-              !selectedSubtopic ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
-            }`}
-          >
-            Tümü
-          </button>
-          {subtopics.map((subtopic) => (
-            <button
-              key={subtopic}
-              onClick={() => {
-                setSelectedSubtopic(subtopic);
-                setSelectedSubSubtopic(null);
-              }}
-              className={`px-4 py-2 rounded-lg transition-colors ${
-                selectedSubtopic === subtopic ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
-              }`}
-            >
-              {subtopic}
-            </button>
-          ))}
-        </div>
-
-        {/* Alt Konular */}
-        {selectedSubtopic && subSubtopics.length > 0 && (
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold mb-3 text-gray-300">
-              {selectedSubtopic} Alt Konuları:
-            </h3>
-            <div className="flex flex-wrap gap-2">
+      {/* HTML5 Dinamik Kategori Navbar */}
+      <nav className="bg-gray-800/50 rounded-2xl border border-gray-700/50 overflow-hidden">
+        <div className="px-6 py-4">
+          <h2 className="text-lg font-semibold text-gray-300 mb-4 flex items-center space-x-2">
+            <span>📁</span>
+            <span>Kategoriler</span>
+          </h2>
+          
+          <ul className="flex flex-wrap gap-2">
+            {/* Tümü Butonu */}
+            <li>
               <button
-                onClick={() => setSelectedSubSubtopic(null)}
-                className={`px-3 py-1 text-sm rounded-lg transition-colors ${
-                  !selectedSubSubtopic ? 'bg-purple-600 text-white' : 'bg-gray-600 hover:bg-gray-500 text-gray-300'
+                onClick={() => {
+                  setSelectedSubtopic(null);
+                  setSelectedSubSubtopic(null);
+                }}
+                className={`px-4 py-2 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
+                  !selectedSubtopic 
+                    ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-500/25' 
+                    : 'bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 hover:text-white'
                 }`}
               >
-                Tümü
+                <span>🏠</span>
+                <span>Tümü</span>
+                <span className="text-xs bg-gray-600/50 px-2 py-1 rounded-full">
+                  {getActiveTopicCount()}
+                </span>
               </button>
-              {subSubtopics.map((subSubtopic) => (
-                <button
-                  key={subSubtopic}
-                  onClick={() => setSelectedSubSubtopic(subSubtopic)}
-                  className={`px-3 py-1 text-sm rounded-lg transition-colors ${
-                    selectedSubSubtopic === subSubtopic 
-                      ? 'bg-purple-600 text-white' 
-                      : 'bg-gray-600 hover:bg-gray-500 text-gray-300'
-                  }`}
-                >
-                  {subSubtopic}
-                </button>
-              ))}
+            </li>
+
+            {/* Dinamik Kategoriler */}
+            {gameCategories?.subtopics?.map((subtopic) => {
+              const topicCount = topics.filter(topic => topic.subtopic === subtopic).length;
+              const isActive = selectedSubtopic === subtopic;
+              
+              return (
+                <li key={subtopic}>
+                  <button
+                    onClick={() => {
+                      setSelectedSubtopic(subtopic);
+                      setSelectedSubSubtopic(null);
+                    }}
+                    className={`px-4 py-2 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
+                      isActive
+                        ? 'bg-gradient-to-r from-purple-600 to-purple-700 text-white shadow-lg shadow-purple-500/25'
+                        : 'bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 hover:text-white'
+                    }`}
+                  >
+                    <span>
+                      {subtopic === 'Pazar Alanı' && '🏪'}
+                      {subtopic === 'Karakter' && '⚔️'}
+                      {subtopic === 'Serverlar' && '🌐'}
+                      {subtopic === 'Rehberler' && '📚'}
+                      {subtopic === 'Duyurular' && '📢'}
+                      {!['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'].includes(subtopic) && '📁'}
+                    </span>
+                    <span>{subtopic}</span>
+                    <span className={`text-xs px-2 py-1 rounded-full ${
+                      isActive ? 'bg-white/20' : 'bg-gray-600/50'
+                    }`}>
+                      {topicCount}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* Alt Kategoriler Navbar */}
+        {selectedSubtopic && subSubtopics.length > 0 && (
+          <div className="border-t border-gray-700/50 bg-gray-900/30">
+            <div className="px-6 py-4">
+              <h3 className="text-md font-medium text-gray-400 mb-3 flex items-center space-x-2">
+                <span>📂</span>
+                <span>{selectedSubtopic} Alt Kategorileri:</span>
+              </h3>
+              
+              <ul className="flex flex-wrap gap-2">
+                {/* Alt Kategori Tümü */}
+                <li>
+                  <button
+                    onClick={() => setSelectedSubSubtopic(null)}
+                    className={`px-3 py-2 text-sm rounded-lg transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
+                      !selectedSubSubtopic 
+                        ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/25' 
+                        : 'bg-gray-600/50 hover:bg-gray-500/50 text-gray-300 hover:text-white'
+                    }`}
+                  >
+                    <span>📋</span>
+                    <span>Tümü</span>
+                  </button>
+                </li>
+
+                {/* Dinamik Alt Kategoriler */}
+                {subSubtopics.map((subSubtopic) => {
+                  const subTopicCount = topics.filter(topic => 
+                    topic.subtopic === selectedSubtopic && topic.sub_subtopic === subSubtopic
+                  ).length;
+                  const isActive = selectedSubSubtopic === subSubtopic;
+                  
+                  return (
+                    <li key={subSubtopic}>
+                      <button
+                        onClick={() => setSelectedSubSubtopic(subSubtopic)}
+                        className={`px-3 py-2 text-sm rounded-lg transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg shadow-green-500/25'
+                            : 'bg-gray-600/50 hover:bg-gray-500/50 text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        <span>🔹</span>
+                        <span>{subSubtopic}</span>
+                        <span className={`text-xs px-2 py-1 rounded-full ${
+                          isActive ? 'bg-white/20' : 'bg-gray-500/50'
+                        }`}>
+                          {subTopicCount}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </div>
         )}
-      </div>
+      </nav>
 
       {showCreateTopic && (
         <CreateTopicModal
