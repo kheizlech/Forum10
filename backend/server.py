@@ -623,6 +623,218 @@ async def get_all_users(current_user = Depends(verify_token)):
     users = list(users_collection.find({}, {"_id": 0, "password": 0}))
     return users
 
+# Kategori yönetimi API'leri
+@app.get("/api/admin/games")
+async def get_games_admin(current_user = Depends(verify_token)):
+    """Admin için oyunları ve kategorilerini getir"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    games = list(games_collection.find({}, {"_id": 0}))
+    return games
+
+@app.post("/api/admin/games/{game_id}/subtopics")
+async def add_subtopic(game_id: str, subtopic_data: dict, current_user = Depends(verify_token)):
+    """Oyuna yeni ana kategori ekle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    subtopic_name = subtopic_data.get("name", "").strip()
+    if not subtopic_name:
+        raise HTTPException(status_code=400, detail="Kategori adı gerekli")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    # Kategori zaten var mı kontrol et
+    if subtopic_name in game.get("subtopics", []):
+        raise HTTPException(status_code=400, detail="Bu kategori zaten mevcut")
+    
+    # Kategoriyi ekle
+    games_collection.update_one(
+        {"game_id": game_id},
+        {
+            "$push": {"subtopics": subtopic_name},
+            "$set": {f"sub_subtopics.{subtopic_name}": []}
+        }
+    )
+    
+    return {"message": f"'{subtopic_name}' kategorisi başarıyla eklendi"}
+
+@app.delete("/api/admin/games/{game_id}/subtopics/{subtopic}")
+async def delete_subtopic(game_id: str, subtopic: str, current_user = Depends(verify_token)):
+    """Ana kategoriyi sil"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    if subtopic not in game.get("subtopics", []):
+        raise HTTPException(status_code=404, detail="Kategori bulunamadı")
+    
+    # Bu kategoriye ait konuları kontrol et
+    existing_topics = topics_collection.count_documents({"game_id": game_id, "subtopic": subtopic})
+    if existing_topics > 0:
+        raise HTTPException(status_code=400, detail=f"Bu kategoride {existing_topics} konu var. Önce konuları silin veya taşıyın.")
+    
+    # Kategoriyi sil
+    games_collection.update_one(
+        {"game_id": game_id},
+        {
+            "$pull": {"subtopics": subtopic},
+            "$unset": {f"sub_subtopics.{subtopic}": ""}
+        }
+    )
+    
+    return {"message": f"'{subtopic}' kategorisi başarıyla silindi"}
+
+@app.put("/api/admin/games/{game_id}/subtopics/{old_subtopic}")
+async def update_subtopic(game_id: str, old_subtopic: str, subtopic_data: dict, current_user = Depends(verify_token)):
+    """Ana kategori adını güncelle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    new_name = subtopic_data.get("name", "").strip()
+    if not new_name:
+        raise HTTPException(status_code=400, detail="Yeni kategori adı gerekli")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    if old_subtopic not in game.get("subtopics", []):
+        raise HTTPException(status_code=404, detail="Eski kategori bulunamadı")
+    
+    if new_name in game.get("subtopics", []) and new_name != old_subtopic:
+        raise HTTPException(status_code=400, detail="Bu kategori adı zaten mevcut")
+    
+    # Kategoriyi güncelle
+    subtopics = game["subtopics"]
+    subtopic_index = subtopics.index(old_subtopic)
+    subtopics[subtopic_index] = new_name
+    
+    # Alt kategorileri taşı
+    sub_subtopics = game.get("sub_subtopics", {})
+    if old_subtopic in sub_subtopics:
+        sub_subtopics[new_name] = sub_subtopics.pop(old_subtopic)
+    
+    games_collection.update_one(
+        {"game_id": game_id},
+        {
+            "$set": {
+                "subtopics": subtopics,
+                "sub_subtopics": sub_subtopics
+            }
+        }
+    )
+    
+    # İlgili konuları güncelle
+    topics_collection.update_many(
+        {"game_id": game_id, "subtopic": old_subtopic},
+        {"$set": {"subtopic": new_name}}
+    )
+    
+    return {"message": f"'{old_subtopic}' kategorisi '{new_name}' olarak güncellendi"}
+
+@app.post("/api/admin/games/{game_id}/subtopics/{subtopic}/sub-subtopics")
+async def add_sub_subtopic(game_id: str, subtopic: str, sub_subtopic_data: dict, current_user = Depends(verify_token)):
+    """Alt kategori ekle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    sub_subtopic_name = sub_subtopic_data.get("name", "").strip()
+    if not sub_subtopic_name:
+        raise HTTPException(status_code=400, detail="Alt kategori adı gerekli")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    if subtopic not in game.get("subtopics", []):
+        raise HTTPException(status_code=404, detail="Ana kategori bulunamadı")
+    
+    # Alt kategori zaten var mı kontrol et
+    existing_sub_subtopics = game.get("sub_subtopics", {}).get(subtopic, [])
+    if sub_subtopic_name in existing_sub_subtopics:
+        raise HTTPException(status_code=400, detail="Bu alt kategori zaten mevcut")
+    
+    # Alt kategoriyi ekle
+    games_collection.update_one(
+        {"game_id": game_id},
+        {"$push": {f"sub_subtopics.{subtopic}": sub_subtopic_name}}
+    )
+    
+    return {"message": f"'{sub_subtopic_name}' alt kategorisi başarıyla eklendi"}
+
+@app.delete("/api/admin/games/{game_id}/subtopics/{subtopic}/sub-subtopics/{sub_subtopic}")
+async def delete_sub_subtopic(game_id: str, subtopic: str, sub_subtopic: str, current_user = Depends(verify_token)):
+    """Alt kategoriyi sil"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Bu alt kategoriye ait konuları kontrol et
+    existing_topics = topics_collection.count_documents({
+        "game_id": game_id, 
+        "subtopic": subtopic, 
+        "sub_subtopic": sub_subtopic
+    })
+    if existing_topics > 0:
+        raise HTTPException(status_code=400, detail=f"Bu alt kategoride {existing_topics} konu var. Önce konuları silin veya taşıyın.")
+    
+    # Alt kategoriyi sil
+    games_collection.update_one(
+        {"game_id": game_id},
+        {"$pull": {f"sub_subtopics.{subtopic}": sub_subtopic}}
+    )
+    
+    return {"message": f"'{sub_subtopic}' alt kategorisi başarıyla silindi"}
+
+@app.put("/api/admin/games/{game_id}/subtopics/{subtopic}/sub-subtopics/{old_sub_subtopic}")
+async def update_sub_subtopic(game_id: str, subtopic: str, old_sub_subtopic: str, sub_subtopic_data: dict, current_user = Depends(verify_token)):
+    """Alt kategori adını güncelle"""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    new_name = sub_subtopic_data.get("name", "").strip()
+    if not new_name:
+        raise HTTPException(status_code=400, detail="Yeni alt kategori adı gerekli")
+    
+    # Oyunu bul
+    game = games_collection.find_one({"game_id": game_id})
+    if not game:
+        raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+    
+    existing_sub_subtopics = game.get("sub_subtopics", {}).get(subtopic, [])
+    if old_sub_subtopic not in existing_sub_subtopics:
+        raise HTTPException(status_code=404, detail="Eski alt kategori bulunamadı")
+    
+    if new_name in existing_sub_subtopics and new_name != old_sub_subtopic:
+        raise HTTPException(status_code=400, detail="Bu alt kategori adı zaten mevcut")
+    
+    # Alt kategoriyi güncelle
+    games_collection.update_one(
+        {"game_id": game_id},
+        {
+            "$pull": {f"sub_subtopics.{subtopic}": old_sub_subtopic},
+            "$push": {f"sub_subtopics.{subtopic}": new_name}
+        }
+    )
+    
+    # İlgili konuları güncelle
+    topics_collection.update_many(
+        {"game_id": game_id, "subtopic": subtopic, "sub_subtopic": old_sub_subtopic},
+        {"$set": {"sub_subtopic": new_name}}
+    )
+    
+    return {"message": f"'{old_sub_subtopic}' alt kategorisi '{new_name}' olarak güncellendi"}
+
 # Initialize demo data on startup
 @app.on_event("startup")
 async def startup_event():
