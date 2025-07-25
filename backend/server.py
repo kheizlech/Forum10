@@ -1528,6 +1528,8 @@ async def update_popular_forums(
             if config.enabled:
                 config_data = {
                     "game_id": config.game_id,
+                    "subtopic": config.subtopic,
+                    "sub_subtopic": config.sub_subtopic,
                     "enabled": config.enabled,
                     "display_order": config.display_order or i,
                     "custom_title": config.custom_title,
