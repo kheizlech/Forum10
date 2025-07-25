@@ -3645,5 +3645,25 @@ def run_all_tests():
         print(f"\n❌ CRITICAL ERROR: {e}")
         print("Test suite terminated unexpectedly")
 
+def run_popular_forums_test_only():
+    """Run only the Popular Forums Category Selection System test"""
+    print("🎮 POPULAR FORUMS CATEGORY SELECTION SYSTEM - FOCUSED TESTING")
+    print("=" * 80)
+    print(f"Testing Backend URL: {BASE_URL}")
+    print(f"Test Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+    
+    # First authenticate to get tokens
+    test_user_authentication()
+    
+    # Then run the specific test
+    test_popular_forums_category_selection_system()
+    
+    print("\n" + "=" * 80)
+    print("🎯 POPULAR FORUMS TESTING COMPLETED!")
+    print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+
 if __name__ == "__main__":
-    run_all_tests()
+    # run_all_tests()
+    run_popular_forums_test_only()
