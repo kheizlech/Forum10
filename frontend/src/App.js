@@ -629,11 +629,11 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
                 {/* Orta kısım - Oyun bilgileri */}
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="font-semibold text-white text-base">{game.name}</h3>
+                    <h3 className="font-semibold text-white text-base">{item.name}</h3>
                     <span className="text-gray-400 text-lg">→</span>
                   </div>
                   
-                  <p className="text-gray-400 text-sm mb-3">{game.description}</p>
+                  <p className="text-gray-400 text-sm mb-3">{item.description}</p>
                   
                   {/* İstatistikler - Referans görseldeki gibi renkli */}
                   <div className="flex items-center space-x-4 text-xs">
