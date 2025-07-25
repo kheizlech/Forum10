@@ -636,61 +636,63 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
       </section>
 
-      {/* R10.net birebir istatistik tasarımı */}
+      {/* Forum İstatistikleri - Popular Forums ile aynı koyu tema tasarımı */}
       <section className="max-w-7xl mx-auto mt-8">
         {statsLoading ? (
           <div className="flex justify-center py-8">
             <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
           </div>
         ) : forumStats ? (
-          <div className="bg-white border border-gray-300 rounded shadow overflow-hidden">
-            {/* R10.net tarzı header */}
-            <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2">
-              <h3 className="text-white font-semibold text-sm">Forum İstatistikleri</h3>
+          <div className="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
+            {/* Koyu tema header */}
+            <div className="bg-gray-800 border-b border-gray-700 px-4 py-3">
+              <h3 className="text-white font-semibold text-lg">Forum İstatistikleri</h3>
             </div>
             
-            {/* Ana istatistik alanı - R10.net birebir tasarımı */}
-            <div className="bg-gray-50 px-4 py-3">
+            {/* Ana istatistik alanı - Koyu tema tasarımı */}
+            <div className="bg-gray-800 px-4 py-4">
               <div className="flex items-center justify-between text-sm">
                 
                 {/* Sol taraf - Ana istatistikler */}
-                <div className="flex items-center space-x-6">
-                  <div className="flex items-center">
-                    <span className="text-gray-700 mr-1">Üyeler:</span>
-                    <span className="font-semibold text-gray-900">{forumStats.total_users.toLocaleString()}</span>
+                <div className="flex items-center space-x-8">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-purple-400">👥</span>
+                    <span className="text-gray-300">Üyeler:</span>
+                    <span className="font-semibold text-white">{forumStats.total_users.toLocaleString()}</span>
                   </div>
                   
-                  <div className="flex items-center">
-                    <span className="text-gray-700 mr-1">Konular:</span>
-                    <span className="font-semibold text-gray-900">{forumStats.total_topics.toLocaleString()}</span>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-orange-400">💬</span>
+                    <span className="text-gray-300">Konular:</span>
+                    <span className="font-semibold text-white">{forumStats.total_topics.toLocaleString()}</span>
                   </div>
                   
-                  <div className="flex items-center">
-                    <span className="text-gray-700 mr-1">Mesajlar:</span>
-                    <span className="font-semibold text-gray-900">{forumStats.total_replies.toLocaleString()}</span>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-blue-400">📝</span>
+                    <span className="text-gray-300">Mesajlar:</span>
+                    <span className="font-semibold text-white">{forumStats.total_replies.toLocaleString()}</span>
                   </div>
                 </div>
 
                 {/* Sağ taraf - Son üye ve çevrimiçi */}
-                <div className="flex items-center space-x-6">
-                  <div className="flex items-center">
-                    <span className="text-gray-700 mr-1">Çevrimiçi:</span>
-                    <span className="font-semibold text-green-600">{forumStats.online_users}</span>
+                <div className="flex items-center space-x-8">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-green-400">🟢</span>
+                    <span className="text-gray-300">Çevrimiçi:</span>
+                    <span className="font-semibold text-green-400">{forumStats.online_users}</span>
                   </div>
                   
                   {forumStats.latest_user && (
-                    <div className="flex items-center">
-                      <span className="text-gray-700 mr-1">Son üye:</span>
-                      <span className="font-semibold text-blue-600">{forumStats.latest_user.username || 'Bilinmiyor'}</span>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-yellow-400">👤</span>
+                      <span className="text-gray-300">Son üye:</span>
+                      <span className="font-semibold text-blue-400">{forumStats.latest_user.username || 'Bilinmiyor'}</span>
                     </div>
                   )}
                 </div>
 
               </div>
             </div>
-            
-            {/* Alt border - R10.net tarzı */}
-            <div className="h-1 bg-gradient-to-r from-blue-400 to-blue-500"></div>
           </div>
         ) : (
           <div className="text-center text-gray-400">İstatistikler yüklenemedi</div>
