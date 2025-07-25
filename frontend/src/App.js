@@ -390,6 +390,7 @@ const Header = React.forwardRef(({ setCurrentView, currentView }, ref) => {
 // Home Page Component
 const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const [games, setGames] = useState([]);
+  const [popularForums, setPopularForums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateTopic, setShowCreateTopic] = useState(false);
   const [forumStats, setForumStats] = useState(null);
