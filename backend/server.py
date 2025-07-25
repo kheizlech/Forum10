@@ -1415,6 +1415,127 @@ async def get_online_users(current_user = Depends(verify_token)):
     
     return online_users
 
+# Popular Forums Management APIs
+@app.get("/api/popular-forums")
+async def get_popular_forums():
+    """Anasayfada gösterilecek popular forums listesini getir"""
+    try:
+        # Popular forums ayarlarını getir
+        popular_config = list(popular_forums_collection.find(
+            {"enabled": True}, 
+            {"_id": 0}
+        ).sort("display_order", 1))
+        
+        if not popular_config:
+            # Eğer ayar yoksa, varsayılan olarak ilk 4 oyunu döndür
+            all_games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
+            return all_games[:4]
+        
+        # Ayarlanan oyunları getir
+        selected_games = []
+        for config in popular_config:
+            game = games_collection.find_one({"game_id": config["game_id"]}, {"_id": 0})
+            if game:
+                # Özel başlık ve açıklama varsa kullan
+                if config.get("custom_title"):
+                    game["name"] = config["custom_title"]
+                if config.get("custom_description"):
+                    game["description"] = config["custom_description"]
+                selected_games.append(game)
+        
+        return selected_games
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popular forums alınamadı: {str(e)}")
+
+@app.get("/api/admin/popular-forums")
+async def get_admin_popular_forums(current_user: dict = Depends(verify_token)):
+    """Admin paneli için popular forums ayarlarını getir"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+    
+    try:
+        # Tüm oyunları al
+        all_games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
+        
+        # Mevcut popular forums ayarlarını al
+        popular_configs = list(popular_forums_collection.find({}, {"_id": 0}))
+        config_dict = {config["game_id"]: config for config in popular_configs}
+        
+        # Her oyun için durumu belirle
+        result = []
+        for game in all_games:
+            game_id = game["game_id"]
+            config = config_dict.get(game_id, {})
+            
+            result.append({
+                "game_id": game_id,
+                "name": game["name"],
+                "description": game.get("description", ""),
+                "image": game.get("image", ""),
+                "enabled": config.get("enabled", False),
+                "display_order": config.get("display_order", 0),
+                "custom_title": config.get("custom_title", ""),
+                "custom_description": config.get("custom_description", "")
+            })
+        
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popular forums ayarları alınamadı: {str(e)}")
+
+@app.put("/api/admin/popular-forums")
+async def update_popular_forums(
+    configs: List[PopularForumConfig],
+    current_user: dict = Depends(verify_token)
+):
+    """Popular forums ayarlarını güncelle"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+    
+    try:
+        # Mevcut ayarları temizle
+        popular_forums_collection.delete_many({})
+        
+        # Yeni ayarları ekle
+        enabled_configs = []
+        for i, config in enumerate(configs):
+            if config.enabled:
+                config_data = {
+                    "game_id": config.game_id,
+                    "enabled": config.enabled,
+                    "display_order": config.display_order or i,
+                    "custom_title": config.custom_title,
+                    "custom_description": config.custom_description,
+                    "updated_at": datetime.utcnow()
+                }
+                enabled_configs.append(config_data)
+        
+        # Aktif ayarları kaydet
+        if enabled_configs:
+            popular_forums_collection.insert_many(enabled_configs)
+        
+        return {
+            "message": "Popular forums ayarları başarıyla güncellendi",
+            "enabled_count": len(enabled_configs)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popular forums ayarları güncellenemedi: {str(e)}")
+
+@app.post("/api/admin/popular-forums/reset")
+async def reset_popular_forums(current_user: dict = Depends(verify_token)):
+    """Popular forums ayarlarını varsayılana döndür"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+    
+    try:
+        # Tüm ayarları sil
+        popular_forums_collection.delete_many({})
+        
+        return {
+            "message": "Popular forums ayarları varsayılana döndürüldü"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popular forums ayarları sıfırlanamadı: {str(e)}")
+
 # Site Settings APIs - Admin paneli için site ayarları
 @app.get("/api/site-settings")
 async def get_site_settings():
