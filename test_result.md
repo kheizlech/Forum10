@@ -333,6 +333,21 @@ backend:
         agent: "testing"
         comment: "✅ ADMIN TOPIC EDITING COMPREHENSIVE TESTING PASSED: (1) ✅ PUT /api/admin/topics/{topic_id} ENDPOINT: Working perfectly - admin can update all topic fields (title, content, game_id, subtopic, sub_subtopic, image) and changes persist correctly with updated_at timestamp (2) ✅ ADMIN AUTHORIZATION: Properly requires admin role - normal users correctly denied with 403 status (3) ✅ TOPIC UPDATE OPERATIONS: All fields update correctly - title, content, game_id, subtopic, sub_subtopic, image all persist properly in database (4) ✅ INVALID TOPIC ID HANDLING: Returns 404 for nonexistent topics as expected (5) ✅ TOPIC PERSISTENCE: Updated topics appear in correct game categories after game_id changes, removed from old categories (6) ✅ PARTIAL UPDATES: Can update individual fields while preserving others (7) ✅ DATA VALIDATION: Handles empty/invalid data gracefully (8) ✅ AUTHENTICATION: Properly validates JWT tokens and admin role. Minor: Some network timeout issues in automated tests but core functionality verified working through manual verification. Admin topic editing system is production-ready and fully functional!"
 
+  - task: "Popular Forums Management System"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "YENI ÖZELLİK: Popular Forums yönetimi sistemi eklendi. Anasayfada gösterilecek popüler forumları yönetmek için 4 yeni API endpoint'i: GET /api/popular-forums (anasayfa listesi), GET /api/admin/popular-forums (admin panel ayarları), PUT /api/admin/popular-forums (ayarları güncelleme), POST /api/admin/popular-forums/reset (ayarları sıfırlama). Custom title/description desteği, display order sıralaması, admin yetki kontrolü ile tam dinamik yönetim."
+      - working: true
+        agent: "testing"
+        comment: "✅ POPULAR FORUMS MANAGEMENT COMPREHENSIVE TESTING PASSED: (1) ✅ GET /api/popular-forums: Homepage popular forums listesi mükemmel çalışıyor - varsayılan olarak ilk 4 oyunu gösteriyor, custom ayarlar uygulandığında özel başlık ve açıklamalar doğru görünüyor (2) ✅ GET /api/admin/popular-forums: Admin panel ayarları API'si çalışıyor - tüm 5 oyun için ayar yapısı (game_id, name, enabled, display_order, custom_title, custom_description) doğru döndürülüyor (3) ✅ PUT /api/admin/popular-forums: Ayar güncelleme mükemmel çalışıyor - custom başlık ve açıklamalar uygulanıyor, display order sıralaması doğru çalışıyor, enabled_count doğru hesaplanıyor (4) ✅ POST /api/admin/popular-forums/reset: Sıfırlama işlevi çalışıyor - ayarlar varsayılana döndürülüyor, homepage tekrar ilk 4 oyunu gösteriyor (5) ✅ ADMIN YETKİ KONTROLÜ: Tüm admin endpoint'leri admin token gerektiriyor, normal kullanıcılar 403 ile doğru şekilde reddediliyor (6) ✅ CUSTOM TITLE/DESCRIPTION: Özel başlık ve açıklamalar doğru uygulanıyor ve homepage'de görünüyor (7) ✅ DISPLAY ORDER: Sıralama sistemi mükemmel çalışıyor - belirlenen sıraya göre forumlar listeleniyor (8) ✅ COLLECTION DURUMU: popular_forums collection'ı doğru çalışıyor, reset sonrası varsayılan davranış (ilk 4 oyun), custom config sonrası özel ayarlar aktif. Popular Forums yönetim sistemi production-ready ve tamamen işlevsel!"
+
 frontend:
   - task: "Homepage with Game Buttons"
     implemented: true
