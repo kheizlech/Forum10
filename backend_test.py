@@ -2992,6 +2992,376 @@ def test_forum_statistics_api():
             except:
                 print_result("Server Error Details", False, "Cannot parse error response")
 
+def test_popular_forums_category_selection_system():
+    """Test Popular Forums Category Selection System - FOCUS FEATURE"""
+    print_test_header("Popular Forums Category Selection System")
+    
+    if not admin_token:
+        print_result("Popular Forums System", False, "No admin token available")
+        return
+    
+    # Test 1: GET /api/popular-forums - Homepage için kategori bazlı popular forums listesi
+    print("\n1. Testing GET /api/popular-forums - Homepage Popular Forums List...")
+    response = make_request_with_method("GET", "/popular-forums")
+    if response and response.status_code == 200:
+        popular_forums = response.json()
+        print_result("Homepage Popular Forums API", len(popular_forums) > 0, 
+                    f"Found {len(popular_forums)} popular forum items")
+        
+        # Check default behavior (should show first 4 games if no custom config)
+        if popular_forums:
+            first_item = popular_forums[0]
+            required_fields = ["game_id", "name", "description"]
+            has_required_fields = all(field in first_item for field in required_fields)
+            print_result("Popular Forums Structure", has_required_fields, 
+                        f"Item fields: {list(first_item.keys())}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Homepage Popular Forums API", False, f"Status: {status_code}")
+    
+    # Test 2: GET /api/admin/popular-forums - Admin panel için oyunlar ve kategorileri getirme
+    print("\n2. Testing GET /api/admin/popular-forums - Admin Panel Settings...")
+    response = make_request_with_method("GET", "/admin/popular-forums", token=admin_token)
+    if response and response.status_code == 200:
+        admin_data = response.json()
+        print_result("Admin Popular Forums API", "available_games" in admin_data, 
+                    f"Response keys: {list(admin_data.keys())}")
+        
+        # Check available games structure
+        if "available_games" in admin_data:
+            games = admin_data["available_games"]
+            if games:
+                game = games[0]
+                required_game_fields = ["game_id", "name", "subtopics", "sub_subtopics"]
+                has_game_fields = all(field in game for field in required_game_fields)
+                print_result("Available Games Structure", has_game_fields, 
+                            f"Game has {len(game.get('subtopics', []))} subtopics")
+                
+                # Check sub_subtopics structure
+                if "sub_subtopics" in game and game["sub_subtopics"]:
+                    subtopic_keys = list(game["sub_subtopics"].keys())
+                    print_result("Sub-subtopics Structure", len(subtopic_keys) > 0, 
+                                f"Sub-subtopics for: {subtopic_keys[:3]}...")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Admin Popular Forums API", False, f"Status: {status_code}")
+    
+    # Test 3: Authorization check for admin endpoints
+    print("\n3. Testing Admin Authorization...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("GET", "/admin/popular-forums", token=user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Admin Authorization Check", True, "Non-admin correctly denied access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Admin Authorization Check", False, f"Expected 403, got: {status_code}")
+    
+    # Test 4: PUT /api/admin/popular-forums - Test Scenario 1: Sadece oyun seçimi
+    print("\n4. Testing PUT /api/admin/popular-forums - Game Only Selection...")
+    game_only_config = [
+        {
+            "game_id": "knight_online",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 0,
+            "custom_title": None,
+            "custom_description": None
+        },
+        {
+            "game_id": "valorant",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 1,
+            "custom_title": None,
+            "custom_description": None
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", game_only_config, admin_token)
+    if response and response.status_code == 200:
+        result = response.json()
+        print_result("Game Only Configuration", "enabled_count" in result, 
+                    f"Enabled count: {result.get('enabled_count', 0)}")
+        
+        # Verify configuration was applied
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            if len(popular_forums) == 2:
+                game_names = [item["name"] for item in popular_forums]
+                expected_games = ["Knight Online", "Valorant"]
+                has_expected_games = all(name in game_names for name in expected_games)
+                print_result("Game Only Verification", has_expected_games, 
+                            f"Found games: {game_names}")
+            else:
+                print_result("Game Only Verification", False, 
+                            f"Expected 2 items, got {len(popular_forums)}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Game Only Configuration", False, f"Status: {status_code}")
+    
+    # Test 5: Test Scenario 2: Oyun + kategori seçimi (subtopic dolu, sub_subtopic null)
+    print("\n5. Testing Game + Category Selection...")
+    game_category_config = [
+        {
+            "game_id": "knight_online",
+            "subtopic": "Pazar Alanı",
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 0,
+            "custom_title": None,
+            "custom_description": None
+        },
+        {
+            "game_id": "rise_online",
+            "subtopic": "Karakter",
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 1,
+            "custom_title": None,
+            "custom_description": None
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", game_category_config, admin_token)
+    if response and response.status_code == 200:
+        print_result("Game + Category Configuration", True, "Configuration saved successfully")
+        
+        # Verify dynamic title/description generation
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            if popular_forums:
+                first_item = popular_forums[0]
+                expected_name_pattern = "Knight Online > Pazar Alanı"
+                expected_desc_pattern = "Pazar Alanı kategorisi konuları"
+                
+                name_correct = expected_name_pattern in first_item.get("name", "")
+                desc_correct = expected_desc_pattern in first_item.get("description", "")
+                
+                print_result("Dynamic Title Generation", name_correct, 
+                            f"Generated name: {first_item.get('name')}")
+                print_result("Dynamic Description Generation", desc_correct, 
+                            f"Generated description: {first_item.get('description')}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Game + Category Configuration", False, f"Status: {status_code}")
+    
+    # Test 6: Test Scenario 3: Oyun + kategori + alt kategori seçimi (her ikisi de dolu)
+    print("\n6. Testing Game + Category + Sub-Category Selection...")
+    full_category_config = [
+        {
+            "game_id": "knight_online",
+            "subtopic": "Pazar Alanı",
+            "sub_subtopic": "Silah Satışı",
+            "enabled": True,
+            "display_order": 0,
+            "custom_title": None,
+            "custom_description": None
+        },
+        {
+            "game_id": "valorant",
+            "subtopic": "Karakter",
+            "sub_subtopic": "Stat Rehberi",
+            "enabled": True,
+            "display_order": 1,
+            "custom_title": None,
+            "custom_description": None
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", full_category_config, admin_token)
+    if response and response.status_code == 200:
+        print_result("Full Category Configuration", True, "Configuration saved successfully")
+        
+        # Verify full category dynamic generation
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            if popular_forums:
+                first_item = popular_forums[0]
+                expected_name = "Knight Online > Pazar Alanı > Silah Satışı"
+                expected_desc = "Pazar Alanı kategorisinden Silah Satışı konuları"
+                
+                name_correct = expected_name in first_item.get("name", "")
+                desc_correct = expected_desc in first_item.get("description", "")
+                
+                print_result("Full Category Title Generation", name_correct, 
+                            f"Generated name: {first_item.get('name')}")
+                print_result("Full Category Description Generation", desc_correct, 
+                            f"Generated description: {first_item.get('description')}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Full Category Configuration", False, f"Status: {status_code}")
+    
+    # Test 7: Test Scenario 4: Custom title ve description kullanımı
+    print("\n7. Testing Custom Title and Description...")
+    custom_config = [
+        {
+            "game_id": "cs2",
+            "subtopic": "Rehberler",
+            "sub_subtopic": "Başlangıç Rehberi",
+            "enabled": True,
+            "display_order": 0,
+            "custom_title": "CS2 Yeni Başlayanlar İçin",
+            "custom_description": "Counter-Strike 2'ye yeni başlayanlar için özel rehberler ve ipuçları"
+        },
+        {
+            "game_id": "steam",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 1,
+            "custom_title": "Steam İndirimleri ve Fırsatlar",
+            "custom_description": "En iyi Steam fırsatları ve indirim haberleri burada!"
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", custom_config, admin_token)
+    if response and response.status_code == 200:
+        print_result("Custom Title/Description Configuration", True, "Configuration saved successfully")
+        
+        # Verify custom titles and descriptions are used
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            if len(popular_forums) >= 2:
+                first_item = popular_forums[0]
+                second_item = popular_forums[1]
+                
+                first_title_correct = first_item.get("name") == "CS2 Yeni Başlayanlar İçin"
+                first_desc_correct = "Counter-Strike 2'ye yeni başlayanlar" in first_item.get("description", "")
+                
+                second_title_correct = second_item.get("name") == "Steam İndirimleri ve Fırsatlar"
+                second_desc_correct = "En iyi Steam fırsatları" in second_item.get("description", "")
+                
+                print_result("Custom Title Usage", first_title_correct and second_title_correct, 
+                            f"Titles: '{first_item.get('name')}', '{second_item.get('name')}'")
+                print_result("Custom Description Usage", first_desc_correct and second_desc_correct, 
+                            "Custom descriptions correctly applied")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Custom Title/Description Configuration", False, f"Status: {status_code}")
+    
+    # Test 8: Display Order Testing
+    print("\n8. Testing Display Order...")
+    order_config = [
+        {
+            "game_id": "valorant",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 2,
+            "custom_title": "Third Item",
+            "custom_description": None
+        },
+        {
+            "game_id": "knight_online",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 0,
+            "custom_title": "First Item",
+            "custom_description": None
+        },
+        {
+            "game_id": "cs2",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 1,
+            "custom_title": "Second Item",
+            "custom_description": None
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", order_config, admin_token)
+    if response and response.status_code == 200:
+        print_result("Display Order Configuration", True, "Configuration saved successfully")
+        
+        # Verify items are returned in correct order
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            if len(popular_forums) == 3:
+                titles = [item.get("name") for item in popular_forums]
+                expected_order = ["First Item", "Second Item", "Third Item"]
+                order_correct = titles == expected_order
+                
+                print_result("Display Order Verification", order_correct, 
+                            f"Order: {titles}")
+            else:
+                print_result("Display Order Verification", False, 
+                            f"Expected 3 items, got {len(popular_forums)}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Display Order Configuration", False, f"Status: {status_code}")
+    
+    # Test 9: POST /api/admin/popular-forums/reset - Ayarları sıfırlama
+    print("\n9. Testing POST /api/admin/popular-forums/reset - Reset Settings...")
+    response = make_request_with_method("POST", "/admin/popular-forums/reset", token=admin_token)
+    if response and response.status_code == 200:
+        print_result("Reset Popular Forums Settings", True, "Settings reset successfully")
+        
+        # Verify reset - should return to default behavior (first 4 games)
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            if len(popular_forums) == 4:  # Default shows first 4 games
+                game_names = [item.get("game_name") or item.get("name") for item in popular_forums]
+                print_result("Reset Verification", True, 
+                            f"Back to default: {len(popular_forums)} games - {game_names}")
+            else:
+                print_result("Reset Verification", False, 
+                            f"Expected 4 default games, got {len(popular_forums)}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Reset Popular Forums Settings", False, f"Status: {status_code}")
+    
+    # Test 10: Edge Cases and Validation
+    print("\n10. Testing Edge Cases and Validation...")
+    
+    # Test invalid game_id
+    invalid_config = [
+        {
+            "game_id": "nonexistent_game",
+            "subtopic": None,
+            "sub_subtopic": None,
+            "enabled": True,
+            "display_order": 0,
+            "custom_title": None,
+            "custom_description": None
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", invalid_config, admin_token)
+    # This might succeed (server might not validate game_id existence) or fail - both are acceptable
+    if response:
+        if response.status_code in [200, 400]:
+            print_result("Invalid Game ID Handling", True, 
+                        f"Server handled invalid game_id appropriately (Status: {response.status_code})")
+        else:
+            print_result("Invalid Game ID Handling", False, 
+                        f"Unexpected status: {response.status_code}")
+    
+    # Test empty configuration (disable all)
+    empty_config = []
+    response = make_request_with_method("PUT", "/admin/popular-forums", empty_config, admin_token)
+    if response and response.status_code == 200:
+        print_result("Empty Configuration", True, "Empty configuration accepted")
+        
+        # Verify empty config results in default behavior
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            popular_forums = response.json()
+            print_result("Empty Config Default Behavior", len(popular_forums) > 0, 
+                        f"Default behavior: {len(popular_forums)} items shown")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Empty Configuration", False, f"Status: {status_code}")
+
 def test_popular_forums_management():
     """Test Popular Forums Management APIs - NEW FEATURE"""
     print_test_header("Popular Forums Management APIs")
