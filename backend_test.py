@@ -3259,6 +3259,13 @@ def run_all_tests():
         
         test_forum_statistics_api()
         
+        # NEW POPULAR FORUMS MANAGEMENT TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: POPULAR FORUMS MANAGEMENT TESTING")
+        print("🎯" * 40)
+        
+        test_popular_forums_management()
+        
         print("\n" + "=" * 80)
         print("🎯 BACKEND TESTING COMPLETED!")
         print(f"Test completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
