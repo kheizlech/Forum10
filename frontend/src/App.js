@@ -2314,6 +2314,151 @@ const AdminPage = () => {
   );
 };
 
+// Site Settings Management Component
+const SiteSettingsManagement = ({ token }) => {
+  const [settings, setSettings] = useState({
+    homepage_title: '',
+    homepage_description: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Site ayarlarını yükle
+  const loadSettings = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/site-settings`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        setSettings(data);
+      } else {
+        console.error('Site ayarları yüklenemedi');
+      }
+    } catch (error) {
+      console.error('Site ayarları yüklenirken hata:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Site ayarlarını kaydet
+  const saveSettings = async () => {
+    if (!settings.homepage_title.trim() || !settings.homepage_description.trim()) {
+      alert('Başlık ve açıklama alanları boş olamaz');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/site-settings`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(settings),
+      });
+
+      if (response.ok) {
+        alert('Site ayarları başarıyla güncellendi!');
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Site ayarları güncellenirken hata:', error);
+      alert('Site ayarları güncellenirken hata oluştu!');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Component mount edildiğinde ayarları yükle
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  return (
+    <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+      <h3 className="text-xl font-semibold mb-6 flex items-center space-x-2">
+        <span>⚙️</span>
+        <span>Site Ayarları</span>
+      </h3>
+
+      {loading ? (
+        <div className="flex justify-center py-8">
+          <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Ana Sayfa Başlığı */}
+          <div>
+            <label className="block text-sm font-medium mb-3 text-gray-300">
+              Ana Sayfa Başlığı
+            </label>
+            <input
+              type="text"
+              value={settings.homepage_title}
+              onChange={(e) => setSettings({ ...settings, homepage_title: e.target.value })}
+              placeholder="Örn: Oyun Forumu'na Hoş Geldiniz"
+              className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+            />
+          </div>
+
+          {/* Ana Sayfa Açıklaması */}
+          <div>
+            <label className="block text-sm font-medium mb-3 text-gray-300">
+              Ana Sayfa Açıklaması
+            </label>
+            <textarea
+              value={settings.homepage_description}
+              onChange={(e) => setSettings({ ...settings, homepage_description: e.target.value })}
+              placeholder="Örn: Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!"
+              rows="4"
+              className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors resize-none"
+            />
+          </div>
+
+          {/* Önizleme */}
+          <div className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
+            <h4 className="text-sm font-medium mb-3 text-gray-300">Önizleme:</h4>
+            <div className="text-left">
+              <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent mb-2">
+                {settings.homepage_title || 'Ana Sayfa Başlığı'}
+              </h2>
+              <p className="text-gray-300">
+                {settings.homepage_description || 'Ana sayfa açıklaması'}
+              </p>
+            </div>
+          </div>
+
+          {/* Kaydet Butonu */}
+          <div className="flex justify-end">
+            <button
+              onClick={saveSettings}
+              disabled={saving}
+              className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-gray-600 disabled:to-gray-700 text-white rounded-lg transition-all duration-200 transform hover:scale-105 disabled:scale-100 flex items-center space-x-2 shadow-lg disabled:opacity-50"
+            >
+              {saving ? (
+                <>
+                  <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                  <span>Kaydediliyor...</span>
+                </>
+              ) : (
+                <>
+                  <span>💾</span>
+                  <span>Değişiklikleri Kaydet</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Games Management Component
 const GamesManagement = ({ token, onRefresh }) => {
   const [games, setGames] = useState([]);
