@@ -2319,6 +2319,17 @@ const AdminPage = () => {
             />
           )}
 
+          {/* Popular Forums Tab */}
+          {activeTab === 'popular' && (
+            <PopularForumsManagement 
+              token={token}
+              onRefresh={() => {
+                // Anasayfada güncelleme için bir callback eklenebilir
+                console.log('Popular forums güncellendi');
+              }}
+            />
+          )}
+
           {/* Site Settings Tab */}
           {activeTab === 'settings' && (
             <SiteSettingsManagement 
