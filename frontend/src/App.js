@@ -452,14 +452,21 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
     loadForumStats();
   }, []);
 
-  const handleGameClick = (game) => {
+  const handleGameClick = (item) => {
     setSelectedGame({
-      id: game.game_id,
-      name: game.name,
-      image: game.image,
-      description: game.description
+      id: item.game_id,
+      name: item.game_name, // Backend'den gelen gerçek oyun ismi
+      image: item.image,
+      description: item.description
     });
-    setSelectedSubtopic(null);
+    
+    // Eğer spesifik kategori seçildiyse o kategoriye git
+    if (item.subtopic) {
+      setSelectedSubtopic(item.subtopic);
+    } else {
+      setSelectedSubtopic(null);
+    }
+    
     setCurrentView('forum');
   };
 
