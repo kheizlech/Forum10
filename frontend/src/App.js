@@ -2342,6 +2342,228 @@ const AdminPage = () => {
   );
 };
 
+// Popular Forums Management Component
+const PopularForumsManagement = ({ token, onRefresh }) => {
+  const [popularForums, setPopularForums] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Popular forums ayarlarını yükle
+  const loadPopularForums = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-forums`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setPopularForums(data);
+      } else {
+        console.error('Popular forums ayarları yüklenemedi');
+      }
+    } catch (error) {
+      console.error('Popular forums ayarları yüklenirken hata:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Sayfa yüklendiğinde ayarları getir
+  useEffect(() => {
+    loadPopularForums();
+  }, []);
+
+  // Ayarları kaydet
+  const saveSettings = async () => {
+    try {
+      setSaving(true);
+      const enabledForums = popularForums.filter(forum => forum.enabled);
+      
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-forums`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(enabledForums.map(forum => ({
+          game_id: forum.game_id,
+          enabled: forum.enabled,
+          display_order: forum.display_order,
+          custom_title: forum.custom_title,
+          custom_description: forum.custom_description
+        })))
+      });
+      
+      if (response.ok) {
+        alert('Popular forums ayarları başarıyla kaydedildi!');
+        onRefresh();
+      } else {
+        alert('Ayarlar kaydedilirken hata oluştu');
+      }
+    } catch (error) {
+      console.error('Ayarlar kaydedilirken hata:', error);
+      alert('Ayarlar kaydedilirken hata oluştu');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Ayarları sıfırla
+  const resetSettings = async () => {
+    if (window.confirm('Tüm popular forums ayarlarını sıfırlamak istediğinize emin misiniz?')) {
+      try {
+        setSaving(true);
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-forums/reset`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+          alert('Popular forums ayarları sıfırlandı!');
+          loadPopularForums();
+          onRefresh();
+        } else {
+          alert('Ayarlar sıfırlanırken hata oluştu');
+        }
+      } catch (error) {
+        console.error('Ayarlar sıfırlanırken hata:', error);
+        alert('Ayarlar sıfırlanırken hata oluştu');
+      } finally {
+        setSaving(false);
+      }
+    }
+  };
+
+  // Forum ayarlarını güncelle
+  const updateForum = (gameId, field, value) => {
+    setPopularForums(prevForums =>
+      prevForums.map(forum =>
+        forum.game_id === gameId ? { ...forum, [field]: value } : forum
+      )
+    );
+  };
+
+  // Sıralama güncelle
+  const updateOrder = (gameId, newOrder) => {
+    setPopularForums(prevForums =>
+      prevForums.map(forum =>
+        forum.game_id === gameId ? { ...forum, display_order: newOrder } : forum
+      )
+    );
+  };
+
+  return (
+    <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-xl font-semibold flex items-center space-x-2">
+          <span>🏆</span>
+          <span>Popular Forums Yönetimi</span>
+        </h3>
+        <div className="flex space-x-2">
+          <button
+            onClick={resetSettings}
+            disabled={saving || loading}
+            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50"
+          >
+            Sıfırla
+          </button>
+          <button
+            onClick={saveSettings}
+            disabled={saving || loading}
+            className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition-colors disabled:opacity-50"
+          >
+            {saving ? 'Kaydediliyor...' : 'Kaydet'}
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="text-center py-8">
+          <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+          <p className="mt-2">Ayarlar yükleniyor...</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+            <h4 className="font-medium text-blue-300 mb-2">📝 Nasıl Kullanılır?</h4>
+            <ul className="text-sm text-gray-300 space-y-1">
+              <li>• Anasayfada gösterilmesini istediğiniz oyunları seçin</li>
+              <li>• Oyunların sırasını belirleyin (düşük sayı = önce gösterilir)</li>
+              <li>• İsteğe bağlı olarak özel başlık ve açıklama yazabilirsiniz</li>
+              <li>• Değişiklikleri kaydetmeyi unutmayın</li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            {popularForums.map((forum, index) => (
+              <div key={forum.game_id} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/50">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="checkbox"
+                      checked={forum.enabled}
+                      onChange={(e) => updateForum(forum.game_id, 'enabled', e.target.checked)}
+                      className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500 focus:ring-2"
+                    />
+                    <div className="flex items-center space-x-2">
+                      <img src={forum.image} alt={forum.name} className="w-8 h-8 rounded" />
+                      <span className="font-medium">{forum.name}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <label className="text-sm text-gray-400">Sıra:</label>
+                    <input
+                      type="number"
+                      value={forum.display_order}
+                      onChange={(e) => updateOrder(forum.game_id, parseInt(e.target.value) || 0)}
+                      className="w-16 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                      min="0"
+                    />
+                  </div>
+                </div>
+                
+                {forum.enabled && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Özel Başlık (İsteğe Bağlı)</label>
+                      <input
+                        type="text"
+                        value={forum.custom_title || ''}
+                        onChange={(e) => updateForum(forum.game_id, 'custom_title', e.target.value)}
+                        placeholder={forum.name}
+                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Özel Açıklama (İsteğe Bağlı)</label>
+                      <input
+                        type="text"
+                        value={forum.custom_description || ''}
+                        onChange={(e) => updateForum(forum.game_id, 'custom_description', e.target.value)}
+                        placeholder={forum.description}
+                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+            <h4 className="font-medium text-yellow-300 mb-2">⚠️ Dikkat</h4>
+            <p className="text-sm text-gray-300">
+              Popular Forums bölümü anasayfada maksimum 4 oyun gösterir. 
+              Daha fazla oyun seçerseniz, sıra numarasına göre ilk 4 tanesi gösterilir.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Site Settings Management Component
 const SiteSettingsManagement = ({ token }) => {
   const [settings, setSettings] = useState({
