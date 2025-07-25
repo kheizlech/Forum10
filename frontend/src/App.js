@@ -573,6 +573,67 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
       </section>
 
+      {/* Popular Forums Section - Referans tasarımına birebir uygun */}
+      <section className="max-w-7xl mx-auto mt-12">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-3xl font-bold text-white">Popüler Forumlar</h2>
+          <button 
+            onClick={() => setCurrentView('forum')}
+            className="text-blue-400 hover:text-blue-300 transition-colors flex items-center space-x-2"
+          >
+            <span>Tümünü Gör</span>
+            <span>→</span>
+          </button>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {games.slice(0, 4).map((game) => (
+            <div
+              key={game.game_id}
+              onClick={() => handleGameClick(game)}
+              className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group overflow-hidden"
+            >
+              {/* Oyun resmi */}
+              <div className="aspect-video overflow-hidden">
+                <img
+                  src={game.image}
+                  alt={game.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
+              
+              {/* İçerik */}
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-bold text-gray-900 text-lg">{game.name}</h3>
+                  <span className="text-gray-400 text-xl">→</span>
+                </div>
+                
+                <p className="text-gray-600 text-sm mb-4">{game.description}</p>
+                
+                {/* İstatistikler */}
+                <div className="space-y-1 text-sm text-gray-500">
+                  <div className="flex items-center space-x-1">
+                    <span>👥</span>
+                    <span>{forumStats ? `${Math.floor(forumStats.total_users / 4)}` : '0'} üye</span>
+                  </div>
+                  
+                  <div className="flex items-center space-x-1">
+                    <span>💬</span>
+                    <span>{forumStats ? `${Math.floor(forumStats.total_topics / 4)}` : '0'} konu</span>
+                  </div>
+                  
+                  <div className="flex items-center space-x-1">
+                    <span>🟢</span>
+                    <span>{forumStats ? `${Math.floor(forumStats.online_users / 4)}` : '0'} çevrimiçi</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* R10.net birebir istatistik tasarımı */}
       <section className="max-w-7xl mx-auto mt-8">
         {statsLoading ? (
