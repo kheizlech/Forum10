@@ -610,18 +610,18 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {popularForums.map((game, index) => (
+          {popularForums.map((item, index) => (
             <div
-              key={game.game_id}
-              onClick={() => handleGameClick(game)}
+              key={`${item.game_id}-${item.subtopic || 'all'}-${item.sub_subtopic || 'all'}`}
+              onClick={() => handleGameClick(item)}
               className="bg-gray-800 rounded-lg hover:bg-gray-750 transition-all duration-300 cursor-pointer group p-4 border border-gray-700"
             >
               <div className="flex items-center space-x-4">
                 {/* Sol taraf - Küçük oyun görseli */}
                 <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
                   <img
-                    src={game.image}
-                    alt={game.name}
+                    src={item.image}
+                    alt={item.name}
                     className="w-full h-full object-cover"
                   />
                 </div>
