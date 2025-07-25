@@ -573,59 +573,61 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
       </section>
 
-      {/* Popular Forums Section - Referans tasarımına birebir uygun */}
+      {/* Popular Forums Section - Yüklenen görsele birebir uygun koyu tema */}
       <section className="max-w-7xl mx-auto mt-12">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-3xl font-bold text-white">Popüler Forumlar</h2>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold text-white">Popular Forums</h2>
           <button 
             onClick={() => setCurrentView('forum')}
-            className="text-blue-400 hover:text-blue-300 transition-colors flex items-center space-x-2"
+            className="text-blue-400 hover:text-blue-300 transition-colors flex items-center space-x-1 text-sm"
           >
             <span>Tümünü Gör</span>
             <span>→</span>
           </button>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {games.slice(0, 4).map((game) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {games.slice(0, 4).map((game, index) => (
             <div
               key={game.game_id}
               onClick={() => handleGameClick(game)}
-              className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group overflow-hidden"
+              className="bg-gray-800 rounded-lg hover:bg-gray-750 transition-all duration-300 cursor-pointer group p-4 border border-gray-700"
             >
-              {/* Oyun resmi */}
-              <div className="aspect-video overflow-hidden">
-                <img
-                  src={game.image}
-                  alt={game.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              
-              {/* İçerik */}
-              <div className="p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-bold text-gray-900 text-lg">{game.name}</h3>
-                  <span className="text-gray-400 text-xl">→</span>
+              <div className="flex items-center space-x-4">
+                {/* Sol taraf - Küçük oyun görseli */}
+                <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                  <img
+                    src={game.image}
+                    alt={game.name}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 
-                <p className="text-gray-600 text-sm mb-4">{game.description}</p>
-                
-                {/* İstatistikler */}
-                <div className="space-y-1 text-sm text-gray-500">
-                  <div className="flex items-center space-x-1">
-                    <span>👥</span>
-                    <span>{forumStats ? `${Math.floor(forumStats.total_users / 4)}` : '0'} üye</span>
+                {/* Orta kısım - Oyun bilgileri */}
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="font-semibold text-white text-base">{game.name}</h3>
+                    <span className="text-gray-400 text-lg">→</span>
                   </div>
                   
-                  <div className="flex items-center space-x-1">
-                    <span>💬</span>
-                    <span>{forumStats ? `${Math.floor(forumStats.total_topics / 4)}` : '0'} konu</span>
-                  </div>
+                  <p className="text-gray-400 text-sm mb-3">{game.description}</p>
                   
-                  <div className="flex items-center space-x-1">
-                    <span>🟢</span>
-                    <span>{forumStats ? `${Math.floor(forumStats.online_users / 4)}` : '0'} çevrimiçi</span>
+                  {/* İstatistikler - Referans görseldeki gibi renkli */}
+                  <div className="flex items-center space-x-4 text-xs">
+                    <div className="flex items-center space-x-1">
+                      <span className="text-purple-400">👥</span>
+                      <span className="text-gray-300">{forumStats ? `${Math.floor(forumStats.total_users / 4)}` : '1.2k'} üye</span>
+                    </div>
+                    
+                    <div className="flex items-center space-x-1">
+                      <span className="text-orange-400">💬</span>
+                      <span className="text-gray-300">{forumStats ? `${Math.floor(forumStats.total_topics / 4)}` : '234'} konu</span>
+                    </div>
+                    
+                    <div className="flex items-center space-x-1">
+                      <span className="text-green-400">🟢</span>
+                      <span className="text-gray-300">{forumStats ? `${Math.floor(forumStats.online_users / 4)}` : '12'} çevrimiçi</span>
+                    </div>
                   </div>
                 </div>
               </div>
