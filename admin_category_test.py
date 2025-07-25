@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://e570f701-5c7a-4c77-a16b-07672b4266f7.preview.emergentagent.com/api"
+BASE_URL = "https://8072aa0b-e49a-4da2-8ad2-46dc972a5833.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 ADMIN_CREDENTIALS = {
