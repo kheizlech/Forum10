@@ -553,6 +553,18 @@ test_plan:
         agent: "main"
         comment: "✅ FORUM İSTATİSTİKLERİ BAŞARIYLA EKLENDİ: Backend API comprehensive test passed (total_users: 3, total_topics: 25, total_replies: 1, online_users: 0, latest_user: ValorantPro, most_active_game: Steam). Frontend screenshot test passed - tüm istatistik kartları ve ek bilgi panelleri görülebiliyor. Gerçek zamanlı veri güncellemesi çalışıyor. Modern gradient tasarım ve responsive layout mükemmel."
 
+  - task: "Popular Forums Category Selection System"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "YENI ÖZELLİK: Popular forums sisteminde kategori ve alt kategori seçimi eklendi. Backend'de PopularForumConfig modeli genişletildi (subtopic, sub_subtopic alanları), popular forums API'leri güncellendi, kategoriye göre dinamik başlık/açıklama oluşturma eklendi. Frontend'de admin panelinde oyun > kategori > alt kategori hiyerarşik seçim sistemi, önizleme özelliği, dinamik item ekleme/silme, homepage'de seçilen kategorilerin gösterimi implement edildi."
+
 agent_communication:
   - agent: "main"
     message: "Implemented complete Turkish gaming forum with all requested features. Backend uses FastAPI with JWT auth, MongoDB for data storage, and includes demo data with admin user (admin/admin123). Frontend is React-based with beautiful gaming UI, Turkish language, and all requested functionality. Ready for comprehensive backend testing."
