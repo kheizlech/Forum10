@@ -1481,29 +1481,29 @@ async def get_admin_popular_forums(current_user: dict = Depends(verify_token)):
         raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
     
     try:
-        # Tüm oyunları al
-        all_games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
-        
         # Mevcut popular forums ayarlarını al
         popular_configs = list(popular_forums_collection.find({}, {"_id": 0}))
-        config_dict = {config["game_id"]: config for config in popular_configs}
         
-        # Her oyun için durumu belirle
-        result = []
+        # Oyunları ve kategorilerini al
+        all_games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
+        
+        # Mevcut ayarları döndür - hem aktif hem de potansiyel ayarları içerir
+        result = {
+            "current_settings": popular_configs,
+            "available_games": []
+        }
+        
+        # Her oyun için kategori bilgileriyle birlikte döndür
         for game in all_games:
-            game_id = game["game_id"]
-            config = config_dict.get(game_id, {})
-            
-            result.append({
-                "game_id": game_id,
+            game_data = {
+                "game_id": game["game_id"],
                 "name": game["name"],
                 "description": game.get("description", ""),
                 "image": game.get("image", ""),
-                "enabled": config.get("enabled", False),
-                "display_order": config.get("display_order", 0),
-                "custom_title": config.get("custom_title", ""),
-                "custom_description": config.get("custom_description", "")
-            })
+                "subtopics": game.get("subtopics", []),
+                "sub_subtopics": game.get("sub_subtopics", {})
+            }
+            result["available_games"].append(game_data)
         
         return result
     except Exception as e:
