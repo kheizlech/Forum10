@@ -573,113 +573,92 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
       </section>
 
-      {/* Forum İstatistikleri Bölümü */}
-      <section className="bg-gradient-to-r from-gray-800 to-gray-700 rounded-2xl p-6 shadow-2xl border border-gray-600 max-w-7xl mx-auto">
-        <div className="text-center mb-6">
-          <h3 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent mb-2">
-            Forum İstatistikleri
-          </h3>
-          <div className="w-20 h-1 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full"></div>
-        </div>
-        
+      {/* Forum İstatistikleri Bölümü - Gönderdiğiniz tasarımın birebir kopyası */}
+      <section className="max-w-7xl mx-auto">
         {statsLoading ? (
           <div className="flex justify-center py-8">
             <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
           </div>
         ) : forumStats ? (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
-            {/* Toplam Üyeler */}
-            <div className="bg-gradient-to-br from-blue-600/20 to-blue-700/20 border border-blue-500/30 rounded-xl p-4 text-center hover:from-blue-600/30 hover:to-blue-700/30 transition-all duration-300 transform hover:scale-105">
-              <div className="text-3xl mb-2">👥</div>
-              <div className="text-2xl font-bold text-blue-400 mb-1">
-                {forumStats.total_users.toLocaleString()}
+          <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
+            <div className="px-4 py-3 bg-slate-700/50 border-b border-slate-600 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span className="text-slate-200 font-medium">Forum Bilgileri</span>
               </div>
-              <div className="text-sm text-gray-300">Toplam Üyeler</div>
             </div>
+            
+            <div className="px-4 py-3 flex items-center justify-between text-sm bg-slate-800">
+              {/* Kullanıcı Aktif */}
+              <div className="flex items-center space-x-2">
+                <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"/>
+                </svg>
+                <span className="text-slate-300">
+                  <span className="font-semibold text-white">{forumStats.total_users.toLocaleString()}</span> Kullanıcı <span className="text-green-400 font-medium">AKTIF</span>
+                </span>
+              </div>
 
-            {/* Toplam Konular */}
-            <div className="bg-gradient-to-br from-green-600/20 to-green-700/20 border border-green-500/30 rounded-xl p-4 text-center hover:from-green-600/30 hover:to-green-700/30 transition-all duration-300 transform hover:scale-105">
-              <div className="text-3xl mb-2">💬</div>
-              <div className="text-2xl font-bold text-green-400 mb-1">
-                {forumStats.total_topics.toLocaleString()}
-              </div>
-              <div className="text-sm text-gray-300">Toplam Konular</div>
-            </div>
+              {/* Dikey ayırıcı */}
+              <div className="h-4 w-px bg-slate-600"></div>
 
-            {/* Toplam Mesajlar */}
-            <div className="bg-gradient-to-br from-purple-600/20 to-purple-700/20 border border-purple-500/30 rounded-xl p-4 text-center hover:from-purple-600/30 hover:to-purple-700/30 transition-all duration-300 transform hover:scale-105">
-              <div className="text-3xl mb-2">📝</div>
-              <div className="text-2xl font-bold text-purple-400 mb-1">
-                {forumStats.total_replies.toLocaleString()}
+              {/* Konular */}
+              <div className="flex items-center space-x-2">
+                <svg className="w-4 h-4 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd"/>
+                </svg>
+                <span className="text-slate-300">
+                  <span className="text-slate-400">Konular</span> <span className="font-semibold text-white">{forumStats.total_topics.toLocaleString()}</span>
+                </span>
               </div>
-              <div className="text-sm text-gray-300">Toplam Mesajlar</div>
-            </div>
 
-            {/* Çevrimiçi Üyeler */}
-            <div className="bg-gradient-to-br from-orange-600/20 to-orange-700/20 border border-orange-500/30 rounded-xl p-4 text-center hover:from-orange-600/30 hover:to-orange-700/30 transition-all duration-300 transform hover:scale-105">
-              <div className="text-3xl mb-2">🟢</div>
-              <div className="text-2xl font-bold text-orange-400 mb-1">
-                {forumStats.online_users}
+              {/* Dikey ayırıcı */}
+              <div className="h-4 w-px bg-slate-600"></div>
+
+              {/* Mesajlar */}
+              <div className="flex items-center space-x-2">
+                <svg className="w-4 h-4 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
+                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
+                </svg>
+                <span className="text-slate-300">
+                  <span className="text-slate-400">Mesajlar</span> <span className="font-semibold text-white">{forumStats.total_replies.toLocaleString()}</span>
+                </span>
               </div>
-              <div className="text-sm text-gray-300">Çevrimiçi</div>
-            </div>
-          </div>
-          
-          {/* Ek Bilgiler */}
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Son Üye */}
-            {forumStats.latest_user && (
-              <div className="bg-gray-700/50 rounded-xl p-4 border border-gray-600">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold">
-                    {forumStats.latest_user.username ? forumStats.latest_user.username.charAt(0).toUpperCase() : '?'}
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-400">Son Katılan Üye</div>
-                    <div className="font-semibold text-cyan-400">
-                      {forumStats.latest_user.username || 'Bilinmiyor'}
-                    </div>
-                  </div>
+
+              {/* Dikey ayırıcı */}
+              <div className="h-4 w-px bg-slate-600"></div>
+
+              {/* Üyeler */}
+              <div className="flex items-center space-x-2">
+                <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
+                </svg>
+                <span className="text-slate-300">
+                  <span className="text-slate-400">Üyeler</span> <span className="font-semibold text-white">{forumStats.total_users.toLocaleString()}</span>
+                </span>
+              </div>
+
+              {/* Dikey ayırıcı */}
+              <div className="h-4 w-px bg-slate-600"></div>
+
+              {/* Son kayıt olan üye */}
+              {forumStats.latest_user && (
+                <div className="flex items-center space-x-2">
+                  <svg className="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"/>
+                  </svg>
+                  <span className="text-slate-300">
+                    <span className="text-slate-400">Son kayıt olan üye:</span> <span className="font-semibold text-cyan-400">{forumStats.latest_user.username || 'Bilinmiyor'}</span>
+                  </span>
                 </div>
-              </div>
-            )}
-
-            {/* En Aktif Oyun */}
-            {forumStats.most_active_game && (
-              <div className="bg-gray-700/50 rounded-xl p-4 border border-gray-600">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full flex items-center justify-center">
-                    <span className="text-xl">🏆</span>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-400">En Aktif Oyun</div>
-                    <div className="font-semibold text-yellow-400">
-                      {forumStats.most_active_game.name}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {forumStats.most_active_game.topic_count} konu
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Bugünkü Aktivite */}
-          <div className="mt-4 text-center">
-            <div className="inline-flex items-center space-x-2 bg-gray-700/30 rounded-full px-4 py-2 border border-gray-600">
-              <span className="text-lg">📊</span>
-              <span className="text-sm text-gray-300">
-                Bugün <span className="font-semibold text-blue-400">{forumStats.topics_today}</span> yeni konu açıldı
-              </span>
+              )}
             </div>
           </div>
-          </>
         ) : (
-          <div className="text-center text-gray-400 py-8">
-            İstatistikler yüklenemedi
-          </div>
+          <div className="text-center text-gray-400">İstatistikler yüklenemedi</div>
         )}
       </section>
 
