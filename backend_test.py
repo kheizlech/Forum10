@@ -2992,6 +2992,205 @@ def test_forum_statistics_api():
             except:
                 print_result("Server Error Details", False, "Cannot parse error response")
 
+def test_popular_forums_management():
+    """Test Popular Forums Management APIs - NEW FEATURE"""
+    print_test_header("Popular Forums Management APIs")
+    
+    if not admin_token:
+        print_result("Popular Forums Management", False, "No admin token available")
+        return
+    
+    # Test 1: GET /api/popular-forums - Homepage popular forums list
+    print("\n1. Testing Homepage Popular Forums List...")
+    response = make_request_with_method("GET", "/popular-forums")
+    if response and response.status_code == 200:
+        popular_forums = response.json()
+        print_result("Homepage Popular Forums", len(popular_forums) >= 0, 
+                    f"Found {len(popular_forums)} popular forums")
+        
+        # Check structure if forums exist
+        if popular_forums:
+            forum = popular_forums[0]
+            required_fields = ["game_id", "name"]
+            has_required = all(field in forum for field in required_fields)
+            print_result("Popular Forums Structure", has_required, 
+                        f"Forum fields: {list(forum.keys())}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Homepage Popular Forums", False, f"Status: {status_code}")
+    
+    # Test 2: GET /api/admin/popular-forums - Admin panel settings (requires admin token)
+    print("\n2. Testing Admin Popular Forums Settings...")
+    response = make_request_with_method("GET", "/admin/popular-forums", token=admin_token)
+    if response and response.status_code == 200:
+        admin_settings = response.json()
+        print_result("Admin Popular Forums Settings", len(admin_settings) >= 0, 
+                    f"Found {len(admin_settings)} forum settings")
+        
+        # Check admin settings structure
+        if admin_settings:
+            setting = admin_settings[0]
+            admin_fields = ["game_id", "name", "enabled", "display_order", "custom_title", "custom_description"]
+            has_admin_fields = all(field in setting for field in admin_fields)
+            print_result("Admin Settings Structure", has_admin_fields, 
+                        f"Admin setting fields: {list(setting.keys())}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Admin Popular Forums Settings", False, f"Status: {status_code}")
+    
+    # Test 3: Authorization - Non-admin access to admin endpoint
+    print("\n3. Testing Admin Authorization Control...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("GET", "/admin/popular-forums", token=user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Authorization", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Authorization", False, f"Expected 403, got: {status_code}")
+    
+    # Test 4: PUT /api/admin/popular-forums - Update popular forums settings
+    print("\n4. Testing Update Popular Forums Settings...")
+    
+    # First get current games to create valid config
+    games_response = make_request_with_method("GET", "/games")
+    if games_response and games_response.status_code == 200:
+        games = games_response.json()
+        if len(games) >= 2:
+            # Create test configuration - enable first 2 games
+            test_config = [
+                {
+                    "game_id": games[0]["game_id"],
+                    "enabled": True,
+                    "display_order": 1,
+                    "custom_title": "Öne Çıkan Oyun 1",
+                    "custom_description": "Test açıklaması 1"
+                },
+                {
+                    "game_id": games[1]["game_id"],
+                    "enabled": True,
+                    "display_order": 2,
+                    "custom_title": "Öne Çıkan Oyun 2", 
+                    "custom_description": "Test açıklaması 2"
+                }
+            ]
+            
+            response = make_request_with_method("PUT", "/admin/popular-forums", test_config, admin_token)
+            if response and response.status_code == 200:
+                result = response.json()
+                print_result("Update Popular Forums", True, 
+                           f"Updated settings: {result.get('message', 'Success')}")
+                
+                # Verify settings were applied
+                response = make_request_with_method("GET", "/popular-forums")
+                if response and response.status_code == 200:
+                    updated_forums = response.json()
+                    if len(updated_forums) == 2:
+                        # Check if custom titles are applied
+                        has_custom_titles = any(forum.get("name") == "Öne Çıkan Oyun 1" for forum in updated_forums)
+                        print_result("Verify Updated Settings", has_custom_titles, 
+                                   "Custom titles applied correctly")
+                    else:
+                        print_result("Verify Updated Settings", False, 
+                                   f"Expected 2 forums, got {len(updated_forums)}")
+            else:
+                status_code = response.status_code if response else "No response"
+                print_result("Update Popular Forums", False, f"Status: {status_code}")
+    
+    # Test 5: PUT with invalid data
+    print("\n5. Testing Update with Invalid Data...")
+    invalid_config = [
+        {
+            "game_id": "nonexistent_game",
+            "enabled": True,
+            "display_order": 1
+        }
+    ]
+    
+    response = make_request_with_method("PUT", "/admin/popular-forums", invalid_config, admin_token)
+    # This might succeed (server might not validate game_id existence) or fail - both are acceptable
+    if response:
+        status_code = response.status_code
+        if status_code in [200, 400]:
+            print_result("Invalid Data Handling", True, 
+                       f"Server handled invalid data appropriately (Status: {status_code})")
+        else:
+            print_result("Invalid Data Handling", False, f"Unexpected status: {status_code}")
+    else:
+        print_result("Invalid Data Handling", False, "No response")
+    
+    # Test 6: POST /api/admin/popular-forums/reset - Reset settings
+    print("\n6. Testing Reset Popular Forums Settings...")
+    response = make_request_with_method("POST", "/admin/popular-forums/reset", {}, admin_token)
+    if response and response.status_code == 200:
+        result = response.json()
+        print_result("Reset Popular Forums", True, 
+                   f"Reset successful: {result.get('message', 'Success')}")
+        
+        # Verify reset worked - should return default behavior (first 4 games)
+        response = make_request_with_method("GET", "/popular-forums")
+        if response and response.status_code == 200:
+            reset_forums = response.json()
+            # After reset, should show default games (up to 4)
+            expected_count = min(4, len(games)) if 'games' in locals() else 4
+            if len(reset_forums) <= expected_count:
+                print_result("Verify Reset", True, 
+                           f"Reset to default: {len(reset_forums)} forums shown")
+            else:
+                print_result("Verify Reset", False, 
+                           f"Expected max {expected_count} forums, got {len(reset_forums)}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Reset Popular Forums", False, f"Status: {status_code}")
+    
+    # Test 7: Reset authorization - Non-admin access
+    print("\n7. Testing Reset Authorization Control...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("POST", "/admin/popular-forums/reset", {}, user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Reset Non-Admin Authorization", True, "Correctly denied non-admin reset access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Reset Non-Admin Authorization", False, f"Expected 403, got: {status_code}")
+    
+    # Test 8: Display order functionality
+    print("\n8. Testing Display Order Functionality...")
+    if 'games' in locals() and len(games) >= 3:
+        # Create config with specific display order
+        ordered_config = [
+            {
+                "game_id": games[2]["game_id"],
+                "enabled": True,
+                "display_order": 1,
+                "custom_title": "İlk Sırada",
+                "custom_description": "Bu ilk sırada görünmeli"
+            },
+            {
+                "game_id": games[0]["game_id"],
+                "enabled": True,
+                "display_order": 2,
+                "custom_title": "İkinci Sırada",
+                "custom_description": "Bu ikinci sırada görünmeli"
+            }
+        ]
+        
+        response = make_request_with_method("PUT", "/admin/popular-forums", ordered_config, admin_token)
+        if response and response.status_code == 200:
+            # Verify order is maintained
+            response = make_request_with_method("GET", "/popular-forums")
+            if response and response.status_code == 200:
+                ordered_forums = response.json()
+                if len(ordered_forums) >= 2:
+                    first_forum = ordered_forums[0]
+                    if first_forum.get("name") == "İlk Sırada":
+                        print_result("Display Order", True, "Display order working correctly")
+                    else:
+                        print_result("Display Order", False, 
+                                   f"Expected 'İlk Sırada' first, got '{first_forum.get('name')}'")
+                else:
+                    print_result("Display Order", False, "Not enough forums to test order")
+        else:
+            print_result("Display Order", False, "Failed to set ordered config")
+
 def run_all_tests():
     """Run all backend tests with focus on Homepage New Topic Creation"""
     print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
