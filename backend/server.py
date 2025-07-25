@@ -1406,6 +1406,63 @@ async def get_online_users(current_user = Depends(verify_token)):
     
     return online_users
 
+# Site Settings APIs - Admin paneli için site ayarları
+@app.get("/api/site-settings")
+async def get_site_settings():
+    """Site ayarlarını getir"""
+    try:
+        # Varsayılan ayarları kontrol et
+        settings = settings_collection.find_one()
+        if not settings:
+            # Varsayılan ayarları oluştur
+            default_settings = {
+                "homepage_title": "Oyun Forumu'na Hoş Geldiniz",
+                "homepage_description": "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!",
+                "updated_at": datetime.utcnow()
+            }
+            settings_collection.insert_one(default_settings)
+            settings = default_settings
+        
+        return {
+            "homepage_title": settings.get("homepage_title", "Oyun Forumu'na Hoş Geldiniz"),
+            "homepage_description": settings.get("homepage_description", "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!")
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Site ayarları alınamadı: {str(e)}")
+
+@app.put("/api/admin/site-settings")
+async def update_site_settings(
+    settings_data: dict,
+    current_user: dict = Depends(verify_token)
+):
+    """Site ayarlarını güncelle - Sadece admin"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+    
+    try:
+        # Ayarları güncelle veya oluştur
+        update_data = {
+            "homepage_title": settings_data.get("homepage_title", "Oyun Forumu'na Hoş Geldiniz"),
+            "homepage_description": settings_data.get("homepage_description", "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!"),
+            "updated_at": datetime.utcnow()
+        }
+        
+        result = settings_collection.update_one(
+            {},  # Tüm dökümanları etkiler (tek ayar dökümanı olduğu için)
+            {"$set": update_data},
+            upsert=True  # Yoksa oluştur
+        )
+        
+        return {
+            "message": "Site ayarları başarıyla güncellendi",
+            "settings": {
+                "homepage_title": update_data["homepage_title"],
+                "homepage_description": update_data["homepage_description"]
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Site ayarları güncellenemedi: {str(e)}")
+
 # Initialize demo data on startup
 @app.on_event("startup")
 async def startup_event():
