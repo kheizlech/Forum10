@@ -2301,6 +2301,13 @@ const AdminPage = () => {
               onRefresh={loadAdminData}
             />
           )}
+
+          {/* Site Settings Tab */}
+          {activeTab === 'settings' && (
+            <SiteSettingsManagement 
+              token={token}
+            />
+          )}
         </div>
       )}
     </div>
