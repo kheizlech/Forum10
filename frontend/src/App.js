@@ -2344,7 +2344,8 @@ const AdminPage = () => {
 
 // Popular Forums Management Component
 const PopularForumsManagement = ({ token, onRefresh }) => {
-  const [popularForums, setPopularForums] = useState([]);
+  const [availableGames, setAvailableGames] = useState([]);
+  const [currentSettings, setCurrentSettings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -2358,7 +2359,8 @@ const PopularForumsManagement = ({ token, onRefresh }) => {
       
       if (response.ok) {
         const data = await response.json();
-        setPopularForums(data);
+        setAvailableGames(data.available_games || []);
+        setCurrentSettings(data.current_settings || []);
       } else {
         console.error('Popular forums ayarları yüklenemedi');
       }
@@ -2374,25 +2376,76 @@ const PopularForumsManagement = ({ token, onRefresh }) => {
     loadPopularForums();
   }, []);
 
+  // Yeni item ekle
+  const addNewItem = () => {
+    const newItem = {
+      game_id: '',
+      subtopic: '',
+      sub_subtopic: '',
+      enabled: true,
+      display_order: currentSettings.length,
+      custom_title: '',
+      custom_description: ''
+    };
+    setCurrentSettings([...currentSettings, newItem]);
+  };
+
+  // Item sil
+  const removeItem = (index) => {
+    const updated = currentSettings.filter((_, i) => i !== index);
+    setCurrentSettings(updated);
+  };
+
+  // Item güncelle
+  const updateItem = (index, field, value) => {
+    const updated = currentSettings.map((item, i) => 
+      i === index ? { ...item, [field]: value } : item
+    );
+    setCurrentSettings(updated);
+  };
+
+  // Oyun seçildiğinde kategorileri sıfırla
+  const handleGameChange = (index, gameId) => {
+    updateItem(index, 'game_id', gameId);
+    updateItem(index, 'subtopic', '');
+    updateItem(index, 'sub_subtopic', '');
+  };
+
+  // Kategori seçildiğinde alt kategoriyi sıfırla
+  const handleCategoryChange = (index, subtopic) => {
+    updateItem(index, 'subtopic', subtopic);
+    updateItem(index, 'sub_subtopic', '');
+  };
+
+  // Seçilen oyunu bul
+  const getSelectedGame = (gameId) => {
+    return availableGames.find(game => game.game_id === gameId);
+  };
+
+  // Alt kategorileri al
+  const getSubSubtopics = (gameId, subtopic) => {
+    const game = getSelectedGame(gameId);
+    if (game && game.sub_subtopics && game.sub_subtopics[subtopic]) {
+      return game.sub_subtopics[subtopic];
+    }
+    return [];
+  };
+
   // Ayarları kaydet
   const saveSettings = async () => {
     try {
       setSaving(true);
-      const enabledForums = popularForums.filter(forum => forum.enabled);
-      
+      const validSettings = currentSettings.filter(item => 
+        item.game_id && item.enabled
+      );
+
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-forums`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(enabledForums.map(forum => ({
-          game_id: forum.game_id,
-          enabled: forum.enabled,
-          display_order: forum.display_order,
-          custom_title: forum.custom_title,
-          custom_description: forum.custom_description
-        })))
+        body: JSON.stringify(validSettings)
       });
       
       if (response.ok) {
@@ -2435,24 +2488,6 @@ const PopularForumsManagement = ({ token, onRefresh }) => {
     }
   };
 
-  // Forum ayarlarını güncelle
-  const updateForum = (gameId, field, value) => {
-    setPopularForums(prevForums =>
-      prevForums.map(forum =>
-        forum.game_id === gameId ? { ...forum, [field]: value } : forum
-      )
-    );
-  };
-
-  // Sıralama güncelle
-  const updateOrder = (gameId, newOrder) => {
-    setPopularForums(prevForums =>
-      prevForums.map(forum =>
-        forum.game_id === gameId ? { ...forum, display_order: newOrder } : forum
-      )
-    );
-  };
-
   return (
     <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
       <div className="flex items-center justify-between mb-6">
@@ -2461,6 +2496,13 @@ const PopularForumsManagement = ({ token, onRefresh }) => {
           <span>Popular Forums Yönetimi</span>
         </h3>
         <div className="flex space-x-2">
+          <button
+            onClick={addNewItem}
+            disabled={saving || loading}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
+          >
+            ➕ Yeni Ekle
+          </button>
           <button
             onClick={resetSettings}
             disabled={saving || loading}
@@ -2488,75 +2530,161 @@ const PopularForumsManagement = ({ token, onRefresh }) => {
           <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
             <h4 className="font-medium text-blue-300 mb-2">📝 Nasıl Kullanılır?</h4>
             <ul className="text-sm text-gray-300 space-y-1">
-              <li>• Anasayfada gösterilmesini istediğiniz oyunları seçin</li>
-              <li>• Oyunların sırasını belirleyin (düşük sayı = önce gösterilir)</li>
-              <li>• İsteğe bağlı olarak özel başlık ve açıklama yazabilirsiniz</li>
+              <li>• Önce oyun seçin, sonra kategori ve alt kategori seçebilirsiniz</li>
+              <li>• Sadece oyun seçerseniz tüm oyun, kategori seçerseniz o kategori gösterilir</li>
+              <li>• Sıralama için display order kullanın (düşük sayı = önce gösterilir)</li>
+              <li>• İsteğe bağlı özel başlık ve açıklama ekleyebilirsiniz</li>
               <li>• Değişiklikleri kaydetmeyi unutmayın</li>
             </ul>
           </div>
 
           <div className="space-y-3">
-            {popularForums.map((forum, index) => (
-              <div key={forum.game_id} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/50">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center space-x-3">
-                    <input
-                      type="checkbox"
-                      checked={forum.enabled}
-                      onChange={(e) => updateForum(forum.game_id, 'enabled', e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500 focus:ring-2"
-                    />
+            {currentSettings.map((item, index) => {
+              const selectedGame = getSelectedGame(item.game_id);
+              const subSubtopics = getSubSubtopics(item.game_id, item.subtopic);
+              
+              return (
+                <div key={index} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/50">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="checkbox"
+                        checked={item.enabled}
+                        onChange={(e) => updateItem(index, 'enabled', e.target.checked)}
+                        className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500 focus:ring-2"
+                      />
+                      <span className="font-medium">#{index + 1}</span>
+                    </div>
                     <div className="flex items-center space-x-2">
-                      <img src={forum.image} alt={forum.name} className="w-8 h-8 rounded" />
-                      <span className="font-medium">{forum.name}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <label className="text-sm text-gray-400">Sıra:</label>
-                    <input
-                      type="number"
-                      value={forum.display_order}
-                      onChange={(e) => updateOrder(forum.game_id, parseInt(e.target.value) || 0)}
-                      className="w-16 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
-                      min="0"
-                    />
-                  </div>
-                </div>
-                
-                {forum.enabled && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                    <div>
-                      <label className="block text-sm text-gray-400 mb-1">Özel Başlık (İsteğe Bağlı)</label>
+                      <label className="text-sm text-gray-400">Sıra:</label>
                       <input
-                        type="text"
-                        value={forum.custom_title || ''}
-                        onChange={(e) => updateForum(forum.game_id, 'custom_title', e.target.value)}
-                        placeholder={forum.name}
-                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        type="number"
+                        value={item.display_order}
+                        onChange={(e) => updateItem(index, 'display_order', parseInt(e.target.value) || 0)}
+                        className="w-16 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                        min="0"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-sm text-gray-400 mb-1">Özel Açıklama (İsteğe Bağlı)</label>
-                      <input
-                        type="text"
-                        value={forum.custom_description || ''}
-                        onChange={(e) => updateForum(forum.game_id, 'custom_description', e.target.value)}
-                        placeholder={forum.description}
-                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      />
+                      <button
+                        onClick={() => removeItem(index)}
+                        className="px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-sm"
+                      >
+                        🗑️
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  
+                  {/* Oyun, Kategori, Alt Kategori Seçimi */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    {/* Oyun Seçimi */}
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Oyun *</label>
+                      <select
+                        value={item.game_id}
+                        onChange={(e) => handleGameChange(index, e.target.value)}
+                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Oyun Seç</option>
+                        {availableGames.map(game => (
+                          <option key={game.game_id} value={game.game_id}>
+                            {game.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
-            <h4 className="font-medium text-yellow-300 mb-2">⚠️ Dikkat</h4>
-            <p className="text-sm text-gray-300">
-              Popular Forums bölümü anasayfada maksimum 4 oyun gösterir. 
-              Daha fazla oyun seçerseniz, sıra numarasına göre ilk 4 tanesi gösterilir.
-            </p>
+                    {/* Kategori Seçimi */}
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Kategori</label>
+                      <select
+                        value={item.subtopic}
+                        onChange={(e) => handleCategoryChange(index, e.target.value)}
+                        disabled={!item.game_id}
+                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      >
+                        <option value="">Tüm Oyun</option>
+                        {selectedGame && selectedGame.subtopics && selectedGame.subtopics.map(subtopic => (
+                          <option key={subtopic} value={subtopic}>
+                            {subtopic}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Alt Kategori Seçimi */}
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Alt Kategori</label>
+                      <select
+                        value={item.sub_subtopic}
+                        onChange={(e) => updateItem(index, 'sub_subtopic', e.target.value)}
+                        disabled={!item.subtopic}
+                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      >
+                        <option value="">Tüm Kategori</option>
+                        {subSubtopics.map(subSubtopic => (
+                          <option key={subSubtopic} value={subSubtopic}>
+                            {subSubtopic}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Özel Başlık ve Açıklama */}
+                  {item.enabled && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">Özel Başlık (İsteğe Bağlı)</label>
+                        <input
+                          type="text"
+                          value={item.custom_title || ''}
+                          onChange={(e) => updateItem(index, 'custom_title', e.target.value)}
+                          placeholder="Otomatik oluşturulacak"
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">Özel Açıklama (İsteğe Bağlı)</label>
+                        <input
+                          type="text"
+                          value={item.custom_description || ''}
+                          onChange={(e) => updateItem(index, 'custom_description', e.target.value)}
+                          placeholder="Otomatik oluşturulacak"
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Önizleme */}
+                  {item.game_id && (
+                    <div className="mt-3 p-3 bg-gray-600/20 rounded border-l-4 border-blue-500">
+                      <div className="text-sm text-gray-300">
+                        <strong>Önizleme:</strong> {' '}
+                        {item.custom_title || 
+                          (item.sub_subtopic ? `${selectedGame?.name} > ${item.subtopic} > ${item.sub_subtopic}` :
+                           item.subtopic ? `${selectedGame?.name} > ${item.subtopic}` :
+                           selectedGame?.name)
+                        }
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        {item.custom_description ||
+                          (item.sub_subtopic ? `${item.subtopic} kategorisinden ${item.sub_subtopic} konuları` :
+                           item.subtopic ? `${item.subtopic} kategorisi konuları` :
+                           selectedGame?.description)
+                        }
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {currentSettings.length === 0 && (
+              <div className="text-center py-8 text-gray-400">
+                <p>Henüz popular forum ayarı eklenmemiş.</p>
+                <p className="text-sm mt-1">Yukarıdaki "Yeni Ekle" butonunu kullanarak başlayabilirsiniz.</p>
+              </div>
+            )}
           </div>
         </div>
       )}
