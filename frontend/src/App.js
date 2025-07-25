@@ -603,7 +603,7 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {games.slice(0, 4).map((game, index) => (
+          {popularForums.map((game, index) => (
             <div
               key={game.game_id}
               onClick={() => handleGameClick(game)}
