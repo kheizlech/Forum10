@@ -573,88 +573,79 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </div>
       </section>
 
-      {/* Forum İstatistikleri Bölümü - Gönderdiğiniz tasarımın birebir kopyası */}
-      <section className="max-w-7xl mx-auto">
+      {/* Forum İstatistikleri - Gönderdiğiniz tasarımın birebir clone'u */}
+      <section className="max-w-7xl mx-auto mt-8">
         {statsLoading ? (
           <div className="flex justify-center py-8">
             <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
           </div>
         ) : forumStats ? (
-          <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
-            <div className="px-4 py-3 bg-slate-700/50 border-b border-slate-600 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <span className="text-slate-200 font-medium">Forum Bilgileri</span>
-              </div>
-            </div>
+          <div className="bg-gray-900 border border-gray-700 overflow-hidden">
+            {/* Üst yeşil çizgi */}
+            <div className="h-1 bg-green-500"></div>
             
-            <div className="px-4 py-3 flex items-center justify-between text-sm bg-slate-800">
-              {/* Kullanıcı Aktif */}
-              <div className="flex items-center space-x-2">
-                <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"/>
-                </svg>
-                <span className="text-slate-300">
-                  <span className="font-semibold text-white">{forumStats.total_users.toLocaleString()}</span> Kullanıcı <span className="text-green-400 font-medium">AKTIF</span>
-                </span>
-              </div>
-
-              {/* Dikey ayırıcı */}
-              <div className="h-4 w-px bg-slate-600"></div>
-
-              {/* Konular */}
-              <div className="flex items-center space-x-2">
-                <svg className="w-4 h-4 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd"/>
-                </svg>
-                <span className="text-slate-300">
-                  <span className="text-slate-400">Konular</span> <span className="font-semibold text-white">{forumStats.total_topics.toLocaleString()}</span>
-                </span>
-              </div>
-
-              {/* Dikey ayırıcı */}
-              <div className="h-4 w-px bg-slate-600"></div>
-
-              {/* Mesajlar */}
-              <div className="flex items-center space-x-2">
-                <svg className="w-4 h-4 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
-                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
-                </svg>
-                <span className="text-slate-300">
-                  <span className="text-slate-400">Mesajlar</span> <span className="font-semibold text-white">{forumStats.total_replies.toLocaleString()}</span>
-                </span>
-              </div>
-
-              {/* Dikey ayırıcı */}
-              <div className="h-4 w-px bg-slate-600"></div>
-
-              {/* Üyeler */}
-              <div className="flex items-center space-x-2">
-                <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
-                </svg>
-                <span className="text-slate-300">
-                  <span className="text-slate-400">Üyeler</span> <span className="font-semibold text-white">{forumStats.total_users.toLocaleString()}</span>
-                </span>
-              </div>
-
-              {/* Dikey ayırıcı */}
-              <div className="h-4 w-px bg-slate-600"></div>
-
-              {/* Son kayıt olan üye */}
-              {forumStats.latest_user && (
-                <div className="flex items-center space-x-2">
-                  <svg className="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"/>
-                  </svg>
-                  <span className="text-slate-300">
-                    <span className="text-slate-400">Son kayıt olan üye:</span> <span className="font-semibold text-cyan-400">{forumStats.latest_user.username || 'Bilinmiyor'}</span>
-                  </span>
+            {/* Ana içerik alanı */}
+            <div className="px-6 py-4 flex items-center justify-between bg-gray-900">
+              {/* Sol taraf - Forum ikonları */}
+              <div className="flex items-center space-x-3">
+                <div className="flex space-x-1">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
                 </div>
-              )}
+              </div>
+
+              {/* Orta - İstatistikler */}
+              <div className="flex items-center space-x-8 text-white">
+                {/* Kullanıcı Aktif */}
+                <div className="flex items-center space-x-1">
+                  <span className="text-2xl font-bold">{forumStats.total_users.toLocaleString()}</span>
+                  <span className="text-gray-300">Kullanıcı</span>
+                  <span className="text-green-400 font-semibold">AKTIF</span>
+                </div>
+
+                {/* Dikey ayırıcı */}
+                <div className="h-8 w-px bg-gray-600"></div>
+
+                {/* Konular */}
+                <div className="flex items-center space-x-1">
+                  <span className="text-2xl font-bold">{forumStats.total_topics.toLocaleString()}</span>
+                  <span className="text-gray-300">Konular</span>
+                </div>
+
+                {/* Dikey ayırıcı */}
+                <div className="h-8 w-px bg-gray-600"></div>
+
+                {/* Mesajlar */}
+                <div className="flex items-center space-x-1">
+                  <span className="text-2xl font-bold">{forumStats.total_replies.toLocaleString()}</span>
+                  <span className="text-gray-300">Mesajlar</span>
+                </div>
+
+                {/* Dikey ayırıcı */}
+                <div className="h-8 w-px bg-gray-600"></div>
+
+                {/* Üyeler */}
+                <div className="flex items-center space-x-1">
+                  <span className="text-2xl font-bold">{forumStats.total_users.toLocaleString()}</span>
+                  <span className="text-gray-300">Üyeler</span>
+                </div>
+
+                {/* Dikey ayırıcı */}
+                <div className="h-8 w-px bg-gray-600"></div>
+
+                {/* Son kayıt olan üye */}
+                {forumStats.latest_user && (
+                  <div className="flex items-center space-x-1">
+                    <span className="text-gray-300">Son kayıt olan üye</span>
+                    <span className="text-white font-semibold">{forumStats.latest_user.username || 'Bilinmiyor'}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Sağ taraf - boş alan */}
+              <div></div>
             </div>
           </div>
         ) : (
