@@ -1433,19 +1433,44 @@ async def get_popular_forums():
             all_games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
             return all_games[:4]
         
-        # Ayarlanan oyunları getir
-        selected_games = []
+        # Seçilen kategori/oyunları hazırla
+        selected_items = []
         for config in popular_config:
             game = games_collection.find_one({"game_id": config["game_id"]}, {"_id": 0})
             if game:
-                # Özel başlık ve açıklama varsa kullan
+                # Kategori bazlı item oluştur
+                item = {
+                    "game_id": config["game_id"],
+                    "game_name": game["name"],
+                    "image": game.get("image", ""),
+                    "subtopic": config.get("subtopic"),
+                    "sub_subtopic": config.get("sub_subtopic"),
+                    "display_order": config.get("display_order", 0)
+                }
+                
+                # Özel başlık belirleme
                 if config.get("custom_title"):
-                    game["name"] = config["custom_title"]
+                    item["name"] = config["custom_title"]
+                elif config.get("sub_subtopic"):
+                    item["name"] = f"{game['name']} > {config['subtopic']} > {config['sub_subtopic']}"
+                elif config.get("subtopic"):
+                    item["name"] = f"{game['name']} > {config['subtopic']}"
+                else:
+                    item["name"] = game["name"]
+                
+                # Özel açıklama belirleme  
                 if config.get("custom_description"):
-                    game["description"] = config["custom_description"]
-                selected_games.append(game)
+                    item["description"] = config["custom_description"]
+                elif config.get("sub_subtopic"):
+                    item["description"] = f"{config['subtopic']} kategorisinden {config['sub_subtopic']} konuları"
+                elif config.get("subtopic"):
+                    item["description"] = f"{config['subtopic']} kategorisi konuları"
+                else:
+                    item["description"] = game.get("description", "")
+                
+                selected_items.append(item)
         
-        return selected_games
+        return selected_items
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Popular forums alınamadı: {str(e)}")
 
