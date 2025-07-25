@@ -106,6 +106,14 @@ class ConversationResponse(BaseModel):
     unread_count: int = 0
     online: bool = False
 
+# Popular Forums Models
+class PopularForumConfig(BaseModel):
+    game_id: str
+    enabled: bool = True
+    display_order: int = 0
+    custom_title: Optional[str] = None
+    custom_description: Optional[str] = None
+
 # WebSocket Connection Manager
 class ConnectionManager:
     def __init__(self):
