@@ -110,6 +110,8 @@ class ConversationResponse(BaseModel):
 # Popular Forums Models
 class PopularForumConfig(BaseModel):
     game_id: str
+    subtopic: Optional[str] = None  # Ana kategori (Pazar Alanı, Karakter, vs.)
+    sub_subtopic: Optional[str] = None  # Alt kategori (Silah Satışı, Stat Rehberi, vs.)
     enabled: bool = True
     display_order: int = 0
     custom_title: Optional[str] = None
