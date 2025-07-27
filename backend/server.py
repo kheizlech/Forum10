@@ -2093,7 +2093,7 @@ async def delete_popular_category(
         
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token süresi dolmuş")
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Geçersiz token")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Popüler kategori silinirken hata: {str(e)}")
