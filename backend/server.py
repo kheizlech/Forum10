@@ -1510,7 +1510,7 @@ async def get_admin_popular_forums(current_user: dict = Depends(verify_token)):
 
 @app.put("/api/admin/popular-forums")
 async def update_popular_forums(
-    configs: List[PopularForumConfig],
+    configs: List[dict],
     current_user: dict = Depends(verify_token)
 ):
     """Popular forums ayarlarını güncelle"""
