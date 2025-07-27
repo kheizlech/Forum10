@@ -117,6 +117,8 @@ function App() {
   const [currentView, setCurrentView] = useState('home');
   const [selectedGame, setSelectedGame] = useState(null);
   const [selectedSubtopic, setSelectedSubtopic] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFilters, setSearchFilters] = useState({});
   const headerRef = useRef();
 
   // Function to refresh unread count from MessagesPage
@@ -132,7 +134,9 @@ function App() {
         <Header 
           ref={headerRef}
           setCurrentView={setCurrentView} 
-          currentView={currentView} 
+          currentView={currentView}
+          setSearchQuery={setSearchQuery}
+          setSearchFilters={setSearchFilters}
         />
         
         <main className="container mx-auto px-4 py-8">
@@ -145,6 +149,14 @@ function App() {
           )}
           {currentView === 'login' && <LoginPage setCurrentView={setCurrentView} />}
           {currentView === 'register' && <RegisterPage setCurrentView={setCurrentView} />}
+          {currentView === 'search' && (
+            <SearchPage 
+              searchQuery={searchQuery}
+              searchFilters={searchFilters}
+              setSearchQuery={setSearchQuery}
+              setSearchFilters={setSearchFilters}
+            />
+          )}
           {currentView === 'forum' && (
             <ForumPage 
               selectedGame={selectedGame}
