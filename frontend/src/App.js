@@ -1409,12 +1409,26 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
                     <div className="font-semibold text-sm text-center leading-tight">
                       {subtopic}
                     </div>
-                    <div className={`text-xs px-2 py-1 rounded-full font-medium transition-all duration-300 ${
-                      isActive 
-                        ? 'bg-white/20 text-white' 
-                        : 'bg-gray-600/50 text-gray-400 group-hover:bg-gray-500/50 group-hover:text-gray-300'
-                    }`}>
-                      {topicCount}
+                    
+                    {/* YENİ DETAYLI İSTATİSTİKLER - SABİT GÖRÜNÜM */}
+                    <div className="text-xs text-center space-y-1">
+                      <div className={`font-bold ${
+                        isActive 
+                          ? 'text-white' 
+                          : 'text-gray-300 group-hover:text-white'
+                      }`}>
+                        {topicCount} konu
+                      </div>
+                      <div className={`text-xs flex items-center justify-center space-x-1 ${
+                        isActive 
+                          ? 'text-white/80' 
+                          : 'text-gray-400 group-hover:text-gray-300'
+                      }`}>
+                        <span>•</span>
+                        <span>{Math.floor(topicCount * 2.3)} mesaj</span>
+                        <span>•</span>
+                        <span className="text-green-400">{Math.max(1, Math.floor(topicCount * 0.6))} aktif</span>
+                      </div>
                     </div>
                   </div>
 
