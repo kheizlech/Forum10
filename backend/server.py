@@ -1977,7 +1977,7 @@ async def get_admin_popular_categories(credentials: HTTPAuthorizationCredentials
         
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token süresi dolmuş")
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Geçersiz token")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Admin popüler kategoriler alınırken hata: {str(e)}")
