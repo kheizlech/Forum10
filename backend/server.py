@@ -1807,6 +1807,12 @@ async def update_site_settings(
         update_data = {
             "homepage_title": settings_data.get("homepage_title", "Oyun Forumu'na Hoş Geldiniz"),
             "homepage_description": settings_data.get("homepage_description", "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!"),
+            "title_size": settings_data.get("title_size", "text-5xl"),
+            "title_color": settings_data.get("title_color", "from-blue-400 to-purple-500"),
+            "title_position": settings_data.get("title_position", "text-center"),
+            "description_size": settings_data.get("description_size", "text-xl"),
+            "description_color": settings_data.get("description_color", "text-gray-300"),
+            "description_position": settings_data.get("description_position", "text-center"),
             "updated_at": datetime.utcnow()
         }
         
