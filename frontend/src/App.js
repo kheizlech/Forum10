@@ -534,6 +534,11 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const [statsLoading, setStatsLoading] = useState(true);
   const [popularCategories, setPopularCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [siteSettings, setSiteSettings] = useState({
+    homepage_title: "Oyun Forumu'na Hoş Geldiniz", // Varsayılan değer
+    homepage_description: "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!" // Varsayılan değer
+  });
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const { user } = useAuth();
 
   // Oyunları backend'den yükle
