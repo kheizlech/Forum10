@@ -657,10 +657,10 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
     <div className="space-y-8">
       <section className="text-center">
         <h2 className="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-          Oyun Forumu'na Hoş Geldiniz
+          {siteSettings.homepage_title}
         </h2>
         <p className="text-xl text-gray-300 mb-8">
-          Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!
+          {siteSettings.homepage_description}
         </p>
         
         {/* Yeni Konu Aç Butonu - Tüm kullanıcılar için (kayıtlı ve ziyaretçiler) */}
