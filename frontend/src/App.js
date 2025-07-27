@@ -548,22 +548,6 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
       }
     };
 
-    const loadPopularForums = async () => {
-      try {
-        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/popular-forums`);
-        if (response.ok) {
-          const popularData = await response.json();
-          setPopularForums(popularData);
-        } else {
-          console.error('Popular forums yüklenemedi');
-        }
-      } catch (error) {
-        console.error('Popular forums yüklenirken hata:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     const loadForumStats = async () => {
       try {
         const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/forum-stats`);
@@ -581,7 +565,6 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
     };
 
     loadGames();
-    loadPopularForums();
     loadForumStats();
   }, []);
 
