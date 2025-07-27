@@ -1423,7 +1423,7 @@ async def get_popular_forums():
     """Anasayfada gösterilecek popular forums listesini getir"""
     try:
         # Popular forums ayarlarını getir
-        popular_config = list(popular_forums_collection.find(
+        popular_config = list(db.popular_forums.find(
             {"enabled": True}, 
             {"_id": 0}
         ).sort("display_order", 1))
