@@ -1520,7 +1520,7 @@ async def update_popular_forums(
     
     try:
         # Mevcut ayarları temizle
-        popular_forums_collection.delete_many({})
+        db.popular_forums.delete_many({})
         
         # Yeni ayarları ekle
         enabled_configs = []
