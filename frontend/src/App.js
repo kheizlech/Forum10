@@ -2716,13 +2716,13 @@ const SiteSettingsManagement = ({ token }) => {
           </div>
 
           {/* Önizleme */}
-          <div className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
-            <h4 className="text-sm font-medium mb-3 text-gray-300">Önizleme:</h4>
-            <div className="text-left">
-              <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent mb-2">
+          <div className="bg-gray-700/30 rounded-lg p-6 border border-gray-600/30">
+            <h4 className="text-sm font-medium mb-4 text-gray-300">Önizleme:</h4>
+            <div className={settings.title_position}>
+              <h2 className={`${settings.title_size} font-bold mb-4 ${settings.title_color.includes('from-') ? `bg-gradient-to-r ${settings.title_color} bg-clip-text text-transparent` : settings.title_color}`}>
                 {settings.homepage_title || 'Ana Sayfa Başlığı'}
               </h2>
-              <p className="text-gray-300">
+              <p className={`${settings.description_size} ${settings.description_color} ${settings.description_position}`}>
                 {settings.homepage_description || 'Ana sayfa açıklaması'}
               </p>
             </div>
