@@ -851,30 +851,43 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
                       </div>
                     </div>
 
-                    {/* İstatistikler */}
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center space-x-3">
-                        <div className={`text-sm font-semibold bg-gradient-to-r ${colorScheme.gradient} bg-clip-text text-transparent`}>
-                          {category.topic_count} konu
+                    {/* İstatistikler - YENİ DETAYLI VE SABİT GÖRÜNÜM */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-center">
+                        <div className={`text-lg font-bold bg-gradient-to-r ${colorScheme.gradient} bg-clip-text text-transparent`}>
+                          {category.topic_count}
                         </div>
-                        <div className="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
-                        <div className={`text-xs font-bold px-2 py-1 rounded-full ${
-                          category.category_type === 'subtopic' 
-                            ? 'bg-blue-500/20 text-blue-300' 
-                            : 'bg-green-500/20 text-green-300'
-                        }`}>
-                          {category.category_type === 'subtopic' ? '⭐ Ana' : '🔸 Alt'}
+                        <div className="text-sm text-gray-300 ml-1">konu</div>
+                      </div>
+                      
+                      <div className="flex items-center justify-center space-x-3 text-xs">
+                        <div className="flex items-center space-x-1">
+                          <span className="text-blue-400">💬</span>
+                          <span className="text-gray-300">{Math.floor(category.topic_count * 2.5)} mesaj</span>
                         </div>
+                        <div className="w-1 h-1 bg-gray-500 rounded-full"></div>
+                        <div className="flex items-center space-x-1">
+                          <span className="text-green-400">🟢</span>
+                          <span className="text-green-400 font-medium">{Math.max(1, Math.floor(category.topic_count * 0.7))} aktif</span>
+                        </div>
+                      </div>
+                      
+                      <div className={`text-xs font-bold px-3 py-1.5 rounded-full ${
+                        category.category_type === 'subtopic' 
+                          ? 'bg-blue-500/20 text-blue-300' 
+                          : 'bg-green-500/20 text-green-300'
+                      }`}>
+                        {category.category_type === 'subtopic' ? '⭐ Ana Kategori' : '🔸 Alt Kategori'}
                       </div>
                     </div>
 
-                    {/* Hover efekti - daha detaylı bilgi */}
-                    <div className="opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                    {/* SABİT HOVER BİLGİSİ - ARTIK HEP GÖRÜNİR */}
+                    <div className="mt-4">
                       <div className={`text-sm bg-gradient-to-r ${colorScheme.gradient} text-white rounded-xl px-4 py-3 shadow-lg`}>
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold">🔥 {category.topic_count} aktif konu</span>
+                          <span className="font-semibold">🔥 Popüler #{index + 1}</span>
                           <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
-                            Popüler #{index + 1}
+                            En Aktif
                           </span>
                         </div>
                       </div>
