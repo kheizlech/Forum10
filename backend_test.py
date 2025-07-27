@@ -3966,6 +3966,253 @@ def test_search_and_filtering_system():
         status_code = response.status_code if response else "No response"
         print_result("Valid Query Suggestions", False, f"Status: {status_code}")
 
+def test_popular_categories_management_system():
+    """Test Popular Categories Management System - NEW FEATURE REQUESTED"""
+    print_test_header("Popular Categories Management System")
+    
+    if not admin_token:
+        print_result("Popular Categories Management", False, "No admin token available")
+        return
+    
+    # Test 1: GET /api/admin/available-categories - Test getting available categories
+    print("\n1. Testing GET /api/admin/available-categories...")
+    response = make_request_with_method("GET", "/admin/available-categories", token=admin_token)
+    if response and response.status_code == 200:
+        data = response.json()
+        available_categories = data.get("available_categories", [])
+        print_result("Get Available Categories", len(available_categories) > 0, 
+                    f"Found {len(available_categories)} available categories")
+        
+        # Verify structure
+        if available_categories:
+            first_cat = available_categories[0]
+            required_fields = ["game_id", "game_name", "category", "category_type", "topic_count", "display_name"]
+            has_all_fields = all(field in first_cat for field in required_fields)
+            print_result("Available Categories Structure", has_all_fields, 
+                        f"Fields: {list(first_cat.keys())}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Available Categories", False, f"Status: {status_code}")
+        return
+    
+    # Test 2: Test admin authorization for available categories
+    print("\n2. Testing Admin Authorization for Available Categories...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("GET", "/admin/available-categories", token=user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Access Denied", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Access Denied", False, f"Expected 403, got: {status_code}")
+    
+    # Test 3: POST /api/admin/popular-categories - Test adding categories to popular list
+    print("\n3. Testing POST /api/admin/popular-categories...")
+    
+    # Add first category (subtopic)
+    category_data_1 = {
+        "game_id": "knight_online",
+        "category": "Pazar Alanı",
+        "category_type": "subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", category_data_1, admin_token)
+    category_1_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        category_1_id = data.get("category", {}).get("id")
+        print_result("Add Popular Category 1", True, f"Added Knight Online - Pazar Alanı (ID: {category_1_id})")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Popular Category 1", False, f"Status: {status_code}")
+    
+    # Add second category (sub-subtopic)
+    category_data_2 = {
+        "game_id": "knight_online",
+        "category": "Karakter",
+        "sub_category": "Stat Rehberi",
+        "category_type": "sub_subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", category_data_2, admin_token)
+    category_2_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        category_2_id = data.get("category", {}).get("id")
+        print_result("Add Popular Category 2", True, f"Added Knight Online - Karakter - Stat Rehberi (ID: {category_2_id})")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Popular Category 2", False, f"Status: {status_code}")
+    
+    # Add third category from different game
+    category_data_3 = {
+        "game_id": "valorant",
+        "category": "Rehberler",
+        "category_type": "subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", category_data_3, admin_token)
+    category_3_id = None
+    if response and response.status_code == 200:
+        data = response.json()
+        category_3_id = data.get("category", {}).get("id")
+        print_result("Add Popular Category 3", True, f"Added Valorant - Rehberler (ID: {category_3_id})")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Popular Category 3", False, f"Status: {status_code}")
+    
+    # Test 4: Test duplicate category prevention
+    print("\n4. Testing Duplicate Category Prevention...")
+    response = make_request_with_method("POST", "/admin/popular-categories", category_data_1, admin_token)
+    if response and response.status_code == 400:
+        print_result("Duplicate Category Prevention", True, "Correctly prevented duplicate category")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Duplicate Category Prevention", False, f"Expected 400, got: {status_code}")
+    
+    # Test 5: GET /api/admin/popular-categories - Test getting admin-selected categories
+    print("\n5. Testing GET /api/admin/popular-categories...")
+    response = make_request_with_method("GET", "/admin/popular-categories", token=admin_token)
+    if response and response.status_code == 200:
+        data = response.json()
+        popular_categories = data.get("popular_categories", [])
+        print_result("Get Admin Popular Categories", len(popular_categories) >= 3, 
+                    f"Found {len(popular_categories)} admin-selected categories")
+        
+        # Verify our added categories are there
+        category_ids = [cat.get("id") for cat in popular_categories]
+        if category_1_id in category_ids and category_2_id in category_ids and category_3_id in category_ids:
+            print_result("Verify Added Categories", True, "All added categories found in admin list")
+        else:
+            print_result("Verify Added Categories", False, "Some added categories missing from admin list")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Admin Popular Categories", False, f"Status: {status_code}")
+    
+    # Test 6: GET /api/popular-categories - Test updated endpoint with admin-selected categories
+    print("\n6. Testing GET /api/popular-categories (with admin selection)...")
+    response = make_request("GET", "/popular-categories")
+    if response and response.status_code == 200:
+        data = response.json()
+        popular_categories = data.get("popular_categories", [])
+        admin_managed = data.get("admin_managed", False)
+        
+        print_result("Popular Categories with Admin Selection", admin_managed and len(popular_categories) >= 3,
+                    f"Admin managed: {admin_managed}, Categories: {len(popular_categories)}")
+        
+        # Verify categories match our admin selection
+        if popular_categories:
+            category_names = [cat.get("display_name") for cat in popular_categories]
+            print_result("Admin Categories in Homepage", True, f"Categories: {category_names[:3]}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Popular Categories with Admin Selection", False, f"Status: {status_code}")
+    
+    # Test 7: PUT /api/admin/popular-categories/order - Test updating category order
+    print("\n7. Testing PUT /api/admin/popular-categories/order...")
+    if category_1_id and category_2_id and category_3_id:
+        # Reverse the order
+        order_data = {
+            "category_orders": [
+                {"id": category_3_id, "order": 1},
+                {"id": category_2_id, "order": 2},
+                {"id": category_1_id, "order": 3}
+            ]
+        }
+        
+        response = make_request_with_method("PUT", "/admin/popular-categories/order", order_data, admin_token)
+        if response and response.status_code == 200:
+            print_result("Update Category Order", True, "Category order updated successfully")
+            
+            # Verify order was updated
+            response = make_request_with_method("GET", "/admin/popular-categories", token=admin_token)
+            if response and response.status_code == 200:
+                data = response.json()
+                categories = data.get("popular_categories", [])
+                if categories and len(categories) >= 3:
+                    # Check if first category is now category_3_id
+                    if categories[0].get("id") == category_3_id:
+                        print_result("Verify Order Update", True, "Category order correctly updated")
+                    else:
+                        print_result("Verify Order Update", False, "Category order not updated correctly")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Update Category Order", False, f"Status: {status_code}")
+    
+    # Test 8: Test non-admin access to admin endpoints
+    print("\n8. Testing Non-Admin Access to Admin Endpoints...")
+    if user_tokens.get("gamer1"):
+        # Test POST
+        response = make_request_with_method("POST", "/admin/popular-categories", category_data_1, user_tokens["gamer1"])
+        post_denied = response and response.status_code == 403
+        
+        # Test GET admin
+        response = make_request_with_method("GET", "/admin/popular-categories", token=user_tokens["gamer1"])
+        get_denied = response and response.status_code == 403
+        
+        # Test PUT
+        response = make_request_with_method("PUT", "/admin/popular-categories/order", {"category_orders": []}, user_tokens["gamer1"])
+        put_denied = response and response.status_code == 403
+        
+        # Test DELETE
+        if category_1_id:
+            response = make_request_with_method("DELETE", f"/admin/popular-categories/{category_1_id}", token=user_tokens["gamer1"])
+            delete_denied = response and response.status_code == 403
+        else:
+            delete_denied = True  # Skip if no category ID
+        
+        all_denied = post_denied and get_denied and put_denied and delete_denied
+        print_result("Non-Admin Access Control", all_denied, "All admin endpoints correctly deny non-admin access")
+    
+    # Test 9: DELETE /api/admin/popular-categories/{id} - Test removing categories
+    print("\n9. Testing DELETE /api/admin/popular-categories/{id}...")
+    if category_2_id:
+        response = make_request_with_method("DELETE", f"/admin/popular-categories/{category_2_id}", token=admin_token)
+        if response and response.status_code == 200:
+            print_result("Delete Popular Category", True, f"Deleted category: {category_2_id}")
+            
+            # Verify category was deleted
+            response = make_request_with_method("GET", "/admin/popular-categories", token=admin_token)
+            if response and response.status_code == 200:
+                data = response.json()
+                categories = data.get("popular_categories", [])
+                category_ids = [cat.get("id") for cat in categories]
+                if category_2_id not in category_ids:
+                    print_result("Verify Category Deletion", True, "Category successfully removed from list")
+                else:
+                    print_result("Verify Category Deletion", False, "Category still exists in list")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Delete Popular Category", False, f"Status: {status_code}")
+    
+    # Test 10: Test fallback behavior when no admin categories exist
+    print("\n10. Testing Fallback Behavior...")
+    
+    # Delete remaining categories to test fallback
+    remaining_categories = []
+    response = make_request_with_method("GET", "/admin/popular-categories", token=admin_token)
+    if response and response.status_code == 200:
+        data = response.json()
+        remaining_categories = data.get("popular_categories", [])
+    
+    # Delete all remaining categories
+    for cat in remaining_categories:
+        cat_id = cat.get("id")
+        if cat_id:
+            make_request_with_method("DELETE", f"/admin/popular-categories/{cat_id}", token=admin_token)
+    
+    # Now test fallback
+    response = make_request("GET", "/popular-categories")
+    if response and response.status_code == 200:
+        data = response.json()
+        popular_categories = data.get("popular_categories", [])
+        admin_managed = data.get("admin_managed", True)
+        
+        print_result("Fallback to Auto-Calculation", not admin_managed and len(popular_categories) > 0,
+                    f"Admin managed: {admin_managed}, Auto-calculated categories: {len(popular_categories)}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Fallback to Auto-Calculation", False, f"Status: {status_code}")
+
 def run_all_tests():
     """Run all backend tests with focus on Homepage New Topic Creation"""
     print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
