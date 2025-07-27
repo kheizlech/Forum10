@@ -2651,6 +2651,405 @@ const SiteSettingsManagement = ({ token }) => {
   );
 };
 
+// Popular Categories Management Component
+const PopularCategoriesManagement = ({ token }) => {
+  const [popularCategories, setPopularCategories] = useState([]);
+  const [availableCategories, setAvailableCategories] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showAddCategory, setShowAddCategory] = useState(false);
+  const [selectedGame, setSelectedGame] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedSubCategory, setSelectedSubCategory] = useState('');
+  const [games, setGames] = useState([]);
+  const [gameCategories, setGameCategories] = useState([]);
+  const [gameSubCategories, setGameSubCategories] = useState([]);
+
+  // Popüler kategorileri yükle
+  const loadPopularCategories = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-categories`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setPopularCategories(data.popular_categories || []);
+      } else {
+        console.error('Popüler kategoriler yüklenemedi');
+      }
+    } catch (error) {
+      console.error('Popüler kategoriler yüklenirken hata:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Oyunları yükle
+  const loadGames = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games`);
+      if (response.ok) {
+        const data = await response.json();
+        setGames(data.games || []);
+      }
+    } catch (error) {
+      console.error('Oyunlar yüklenirken hata:', error);
+    }
+  };
+
+  // Seçili oyunun kategorilerini yükle
+  const loadGameCategories = async (gameId) => {
+    if (!gameId) {
+      setGameCategories([]);
+      setGameSubCategories([]);
+      return;
+    }
+    
+    try {
+      const game = games.find(g => g.game_id === gameId);
+      if (game && game.subtopics) {
+        setGameCategories(Object.keys(game.subtopics));
+      }
+    } catch (error) {
+      console.error('Kategoriler yüklenirken hata:', error);
+    }
+  };
+
+  // Seçili kategorinin alt kategorilerini yükle
+  const loadGameSubCategories = async (gameId, category) => {
+    if (!gameId || !category) {
+      setGameSubCategories([]);
+      return;
+    }
+    
+    try {
+      const game = games.find(g => g.game_id === gameId);
+      if (game && game.subtopics && game.subtopics[category]) {
+        setGameSubCategories(game.subtopics[category] || []);
+      }
+    } catch (error) {
+      console.error('Alt kategoriler yüklenirken hata:', error);
+    }
+  };
+
+  // Popüler kategori ekle
+  const addPopularCategory = async () => {
+    if (!selectedGame || !selectedCategory) {
+      alert('Oyun ve kategori seçimi zorunludur');
+      return;
+    }
+
+    try {
+      const categoryData = {
+        game_id: selectedGame,
+        category: selectedCategory,
+        sub_category: selectedSubCategory || null,
+        display_order: popularCategories.length + 1
+      };
+
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-categories`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(categoryData),
+      });
+
+      if (response.ok) {
+        alert('Popüler kategori başarıyla eklendi!');
+        await loadPopularCategories();
+        setShowAddCategory(false);
+        setSelectedGame('');
+        setSelectedCategory('');
+        setSelectedSubCategory('');
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Kategori eklenirken hata:', error);
+      alert('Kategori eklenirken hata oluştu!');
+    }
+  };
+
+  // Popüler kategori sil
+  const deletePopularCategory = async (categoryId) => {
+    if (!confirm('Bu popüler kategoriyi silmek istediğinizden emin misiniz?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-categories/${categoryId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        alert('Popüler kategori başarıyla silindi!');
+        await loadPopularCategories();
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Kategori silinirken hata:', error);
+      alert('Kategori silinirken hata oluştu!');
+    }
+  };
+
+  // Kategori sıralamasını güncelle
+  const updateCategoryOrder = async (categoryId, newOrder) => {
+    try {
+      const orderData = {
+        category_orders: [{
+          category_id: categoryId,
+          display_order: newOrder
+        }]
+      };
+
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/admin/popular-categories/order`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      if (response.ok) {
+        await loadPopularCategories();
+      } else {
+        const errorData = await response.json();
+        alert(`Hata: ${errorData.detail}`);
+      }
+    } catch (error) {
+      console.error('Sıralama güncellenirken hata:', error);
+      alert('Sıralama güncellenirken hata oluştu!');
+    }
+  };
+
+  // Component mount edildiğinde veriler yüklensin
+  useEffect(() => {
+    loadPopularCategories();
+    loadGames();
+  }, []);
+
+  // Oyun seçimi değiştiğinde kategorileri yükle
+  useEffect(() => {
+    loadGameCategories(selectedGame);
+    setSelectedCategory('');
+    setSelectedSubCategory('');
+  }, [selectedGame, games]);
+
+  // Kategori seçimi değiştiğinde alt kategorileri yükle
+  useEffect(() => {
+    loadGameSubCategories(selectedGame, selectedCategory);
+    setSelectedSubCategory('');
+  }, [selectedCategory, selectedGame, games]);
+
+  return (
+    <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700/50">
+      <div className="flex justify-between items-center mb-6">
+        <h3 className="text-xl font-semibold flex items-center space-x-2">
+          <span>🔥</span>
+          <span>Popüler Kategoriler Yönetimi</span>
+        </h3>
+        <button
+          onClick={() => setShowAddCategory(true)}
+          className="px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 shadow-lg"
+        >
+          <span>➕</span>
+          <span>Kategori Ekle</span>
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-8">
+          <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* Mevcut Popüler Kategoriler */}
+          <div className="grid gap-4">
+            {popularCategories.length === 0 ? (
+              <div className="text-center py-8 text-gray-400">
+                <div className="text-4xl mb-4">📭</div>
+                <p>Henüz popüler kategori eklenmemiş</p>
+                <p className="text-sm mt-2">Yukarıdaki "Kategori Ekle" butonunu kullanarak kategori ekleyebilirsiniz.</p>
+              </div>
+            ) : (
+              popularCategories.map((category, index) => (
+                <div key={category.category_id} className="bg-gray-700/50 rounded-lg p-4 flex items-center justify-between border border-gray-600">
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-2">
+                      <span className="bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-bold rounded-full w-8 h-8 flex items-center justify-center">
+                        {index + 1}
+                      </span>
+                      <img
+                        src={category.game_image}
+                        alt={category.game_name}
+                        className="w-10 h-10 rounded-lg object-cover"
+                      />
+                    </div>
+                    
+                    <div>
+                      <div className="text-sm font-medium text-purple-400">
+                        {category.game_name}
+                      </div>
+                      <div className="font-semibold text-white">
+                        {category.category}
+                        {category.sub_category && (
+                          <span className="text-gray-400 text-sm ml-2">
+                            → {category.sub_category}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-400">
+                        {category.topic_count} konu • {category.category_type === 'subtopic' ? 'Ana Kategori' : 'Alt Kategori'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    {/* Sıralama Butonları */}
+                    <div className="flex flex-col space-y-1">
+                      <button
+                        onClick={() => updateCategoryOrder(category.category_id, Math.max(1, category.display_order - 1))}
+                        disabled={index === 0}
+                        className="px-2 py-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:opacity-50 text-white text-xs rounded transition-all duration-200"
+                        title="Yukarı taşı"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        onClick={() => updateCategoryOrder(category.category_id, category.display_order + 1)}
+                        disabled={index === popularCategories.length - 1}
+                        className="px-2 py-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:opacity-50 text-white text-xs rounded transition-all duration-200"
+                        title="Aşağı taşı"
+                      >
+                        ↓
+                      </button>
+                    </div>
+
+                    {/* Silme Butonu */}
+                    <button
+                      onClick={() => deletePopularCategory(category.category_id)}
+                      className="px-3 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg transition-all duration-200 transform hover:scale-105 flex items-center space-x-1 shadow-lg"
+                      title="Kategoriyi sil"
+                    >
+                      <span>🗑️</span>
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Kategori Ekleme Modal */}
+      {showAddCategory && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700">
+            <h4 className="text-lg font-semibold mb-4 flex items-center space-x-2">
+              <span>➕</span>
+              <span>Popüler Kategori Ekle</span>
+            </h4>
+
+            <div className="space-y-4">
+              {/* Oyun Seçimi */}
+              <div>
+                <label className="block text-sm font-medium mb-2 text-gray-300">
+                  Oyun
+                </label>
+                <select
+                  value={selectedGame}
+                  onChange={(e) => setSelectedGame(e.target.value)}
+                  className="w-full bg-gray-700 text-white rounded-lg px-3 py-2 border border-gray-600 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Oyun seçin...</option>
+                  {games.map((game) => (
+                    <option key={game.game_id} value={game.game_id}>
+                      {game.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Kategori Seçimi */}
+              <div>
+                <label className="block text-sm font-medium mb-2 text-gray-300">
+                  Ana Kategori
+                </label>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="w-full bg-gray-700 text-white rounded-lg px-3 py-2 border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  disabled={!selectedGame}
+                >
+                  <option value="">Kategori seçin...</option>
+                  {gameCategories.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Alt Kategori Seçimi */}
+              <div>
+                <label className="block text-sm font-medium mb-2 text-gray-300">
+                  Alt Kategori (İsteğe Bağlı)
+                </label>
+                <select
+                  value={selectedSubCategory}
+                  onChange={(e) => setSelectedSubCategory(e.target.value)}
+                  className="w-full bg-gray-700 text-white rounded-lg px-3 py-2 border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  disabled={!selectedCategory}
+                >
+                  <option value="">Alt kategori seçin (opsiyonel)...</option>
+                  {gameSubCategories.map((subCategory) => (
+                    <option key={subCategory} value={subCategory}>
+                      {subCategory}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Modal Butonları */}
+            <div className="flex justify-end space-x-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowAddCategory(false);
+                  setSelectedGame('');
+                  setSelectedCategory('');
+                  setSelectedSubCategory('');
+                }}
+                className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-all duration-200"
+              >
+                İptal
+              </button>
+              <button
+                onClick={addPopularCategory}
+                className="px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg"
+              >
+                Ekle
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Games Management Component
 const GamesManagement = ({ token, onRefresh }) => {
   const [games, setGames] = useState([]);
