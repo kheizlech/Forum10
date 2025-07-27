@@ -592,18 +592,31 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const handleGameClick = (item) => {
     setSelectedGame({
       id: item.game_id,
-      name: item.game_name, // Backend'den gelen gerçek oyun ismi
-      image: item.image,
+      name: item.game_name || item.name, // Backend'den gelen gerçek oyun ismi
+      image: item.game_image || item.image,
       description: item.description
     });
     
     // Eğer spesifik kategori seçildiyse o kategoriye git
-    if (item.subtopic) {
-      setSelectedSubtopic(item.subtopic);
+    if (item.subtopic || item.category) {
+      setSelectedSubtopic(item.subtopic || item.category);
     } else {
       setSelectedSubtopic(null);
     }
     
+    setCurrentView('forum');
+  };
+
+  const handleCategoryClick = (category) => {
+    // Popüler kategoriye tıklandığında ilgili oyun ve kategoriye git
+    setSelectedGame({
+      id: category.game_id,
+      name: category.game_name,
+      image: category.game_image,
+      description: `${category.game_name} forumu`
+    });
+    
+    setSelectedSubtopic(category.category);
     setCurrentView('forum');
   };
 
