@@ -528,6 +528,8 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const [showCreateTopic, setShowCreateTopic] = useState(false);
   const [forumStats, setForumStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [popularCategories, setPopularCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const { user } = useAuth();
 
   // Oyunları backend'den yükle
