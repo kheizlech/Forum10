@@ -1627,18 +1627,50 @@ const TopicCard = ({ topic, onTopicUpdate }) => {
   };
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 hover:bg-gray-750 transition-colors shadow-lg border border-gray-700">
+    <div className="bg-gradient-to-br from-gray-800/95 via-gray-850/95 to-gray-900/95 rounded-2xl p-6 hover:from-gray-750/95 hover:via-gray-800/95 hover:to-gray-850/95 transition-all duration-300 shadow-xl border border-gray-700/50 hover:border-gray-600/70 backdrop-blur-sm">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="px-3 py-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full text-sm font-medium">{topicData.subtopic}</span>
+          <div className="flex items-center gap-3 mb-3">
+            {/* Modernize edilmiş ana kategori badge'i */}
+            <div className={`px-4 py-2 rounded-2xl text-sm font-bold shadow-lg ring-1 ring-white/10 ${
+              topicData.subtopic === 'Pazar Alanı' ? 'bg-gradient-to-r from-emerald-500 via-green-600 to-teal-600 text-white shadow-emerald-500/30' :
+              topicData.subtopic === 'Karakter' ? 'bg-gradient-to-r from-red-500 via-rose-600 to-pink-600 text-white shadow-red-500/30' :
+              topicData.subtopic === 'Serverlar' ? 'bg-gradient-to-r from-blue-500 via-indigo-600 to-purple-600 text-white shadow-blue-500/30' :
+              topicData.subtopic === 'Rehberler' ? 'bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 text-white shadow-amber-500/30' :
+              topicData.subtopic === 'Duyurular' ? 'bg-gradient-to-r from-violet-500 via-purple-600 to-indigo-600 text-white shadow-violet-500/30' :
+              'bg-gradient-to-r from-gray-500 via-gray-600 to-gray-700 text-white shadow-gray-500/30'
+            }`}>
+              <div className="flex items-center space-x-2">
+                <span>
+                  {topicData.subtopic === 'Pazar Alanı' && '🏪'}
+                  {topicData.subtopic === 'Karakter' && '⚔️'}
+                  {topicData.subtopic === 'Serverlar' && '🌐'}
+                  {topicData.subtopic === 'Rehberler' && '📚'}
+                  {topicData.subtopic === 'Duyurular' && '📢'}
+                </span>
+                <span>{topicData.subtopic}</span>
+              </div>
+            </div>
+            
+            {/* Modernize edilmiş alt kategori badge'i */}
             {topicData.sub_subtopic && (
-              <span className="px-2 py-1 bg-purple-600 rounded-lg text-xs font-medium">{topicData.sub_subtopic}</span>
+              <div className="px-3 py-1.5 bg-gradient-to-r from-purple-600/80 via-indigo-600/80 to-blue-600/80 rounded-xl text-xs font-semibold text-white shadow-lg shadow-purple-500/20 ring-1 ring-white/10 backdrop-blur-sm">
+                <div className="flex items-center space-x-1.5">
+                  <span>🔸</span>
+                  <span>{topicData.sub_subtopic}</span>
+                </div>
+              </div>
             )}
-            <span className="text-sm text-gray-400">@{topicData.author}</span>
-            <span className="text-sm text-gray-400">
-              {new Date(topicData.created_at).toLocaleDateString('tr-TR')}
-            </span>
+            
+            {/* Meta bilgiler */}
+            <div className="flex items-center space-x-3 text-sm">
+              <span className="text-gray-400 bg-gray-700/50 px-2 py-1 rounded-lg">
+                👤 @{topicData.author}
+              </span>
+              <span className="text-gray-400 bg-gray-700/50 px-2 py-1 rounded-lg">
+                📅 {new Date(topicData.created_at).toLocaleDateString('tr-TR')}
+              </span>
+            </div>
           </div>
           <h3 className="text-xl font-semibold mb-3 text-white">{topicData.title}</h3>
           <p className="text-gray-300 mb-3">{topicData.content}</p>
