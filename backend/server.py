@@ -1557,7 +1557,7 @@ async def reset_popular_forums(current_user: dict = Depends(verify_token)):
     
     try:
         # Tüm ayarları sil
-        popular_forums_collection.delete_many({})
+        db.popular_forums.delete_many({})
         
         return {
             "message": "Popular forums ayarları varsayılana döndürüldü"
