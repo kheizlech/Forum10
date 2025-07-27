@@ -5537,4 +5537,5 @@ if __name__ == "__main__":
     # run_all_tests()
     # run_popular_forums_test_only()
     # run_popular_categories_test_only()
-    run_popular_categories_management_test_only()
+    # run_popular_categories_management_test_only()
+    run_user_issue_test_only()
