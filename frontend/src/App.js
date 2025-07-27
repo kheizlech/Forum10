@@ -2733,6 +2733,8 @@ const PopularCategoriesManagement = ({ token }) => {
 
   // Seçili kategorinin alt kategorilerini yükle
   const loadGameSubCategories = async (gameId, category) => {
+    console.log('loadGameSubCategories called with:', { gameId, category });
+    
     if (!gameId || !category) {
       setGameSubCategories([]);
       return;
@@ -2740,9 +2742,13 @@ const PopularCategoriesManagement = ({ token }) => {
     
     try {
       const game = games.find(g => g.game_id === gameId);
+      console.log('Found game for sub-categories:', game);
+      
       if (game && game.sub_subtopics && game.sub_subtopics[category]) {
+        console.log('Found sub_subtopics for category:', game.sub_subtopics[category]);
         setGameSubCategories(game.sub_subtopics[category] || []);
       } else {
+        console.log('No sub_subtopics found for category, setting empty array');
         // Eğer sub-subtopics bulunamazsa boş array set et
         setGameSubCategories([]);
       }
