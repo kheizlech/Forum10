@@ -1540,7 +1540,7 @@ async def update_popular_forums(
         
         # Aktif ayarları kaydet
         if enabled_configs:
-            popular_forums_collection.insert_many(enabled_configs)
+            db.popular_forums.insert_many(enabled_configs)
         
         return {
             "message": "Popular forums ayarları başarıyla güncellendi",
