@@ -2218,7 +2218,7 @@ async def get_available_categories(credentials: HTTPAuthorizationCredentials = D
         
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token süresi dolmuş")
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Geçersiz token")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Mevcut kategoriler alınırken hata: {str(e)}")
