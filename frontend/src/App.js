@@ -536,7 +536,13 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [siteSettings, setSiteSettings] = useState({
     homepage_title: "Oyun Forumu'na Hoş Geldiniz", // Varsayılan değer
-    homepage_description: "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!" // Varsayılan değer
+    homepage_description: "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!", // Varsayılan değer
+    title_size: "text-5xl",
+    title_color: "from-blue-400 to-purple-500",
+    title_position: "text-center",
+    description_size: "text-xl",
+    description_color: "text-gray-300",
+    description_position: "text-center"
   });
   const [settingsLoading, setSettingsLoading] = useState(true);
   const { user } = useAuth();
