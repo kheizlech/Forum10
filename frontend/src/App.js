@@ -2499,7 +2499,13 @@ const AdminPage = () => {
 const SiteSettingsManagement = ({ token }) => {
   const [settings, setSettings] = useState({
     homepage_title: '',
-    homepage_description: ''
+    homepage_description: '',
+    title_size: 'text-5xl',
+    title_color: 'from-blue-400 to-purple-500',
+    title_position: 'text-center',
+    description_size: 'text-xl',
+    description_color: 'text-gray-300',
+    description_position: 'text-center'
   });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
