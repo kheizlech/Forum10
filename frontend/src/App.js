@@ -2487,6 +2487,12 @@ const AdminPage = () => {
           )}
 
 
+          {/* Popular Categories Tab */}
+          {activeTab === 'popular-categories' && (
+            <PopularCategoriesManagement 
+              token={token}
+            />
+          )}
 
           {/* Site Settings Tab */}
           {activeTab === 'settings' && (
