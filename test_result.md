@@ -453,18 +453,21 @@ frontend:
 
   - task: "Popular Categories Management System - User Issue Resolution"
     implemented: true
-    working: true
-    file: "/app/backend/server.py"
-    stuck_count: 0
+    working: false
+    file: "/app/frontend/src/App.js"
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
       - working: "NA"
         agent: "testing"
-        comment: "USER REPORTED ISSUE: 'gameSubCategories.map is not a function' error when trying to add a 'Popüler Kategori' (Popular Category). User mentioned fixing frontend JavaScript error where gameSubCategories was not properly initialized as an array, and changed data structure lookup from game.subtopics[category] to game.sub_subtopics[category]."
+        comment: "USER REPORTED ISSUE: 'gameSubCategories.map is not a function' error when trying to add a 'Popüler Kategori' (Popular Category). User mentioned fixing frontend JavaScript error where gameSubCategories was not properly initialized as array, and changed data structure lookup from game.subtopics[category] to game.sub_subtopics[category]."
       - working: true
         agent: "testing"
         comment: "✅ COMPREHENSIVE BACKEND TESTING COMPLETED: Extensive testing of Popular Categories Management system backend APIs confirms all functionality is working correctly: (1) ✅ ADMIN LOGIN: admin/admin123 authentication successful (2) ✅ GAMES DROPDOWN: GET /api/games returns 5 games with proper structure (game_id, name, subtopics, sub_subtopics) (3) ✅ CATEGORIES SELECTION: Games have subtopics array ['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'] (4) ✅ SUB-CATEGORIES SELECTION: Each subtopic has sub_subtopics array (e.g., Pazar Alanı: ['Silah Satışı', 'Zırh Satışı', 'Aksesuar Satışı', 'Takas Köşesi', 'Müzayede']) (5) ✅ DATA STRUCTURE VERIFICATION: All games have proper sub_subtopics field as dictionary with arrays - game.sub_subtopics[category] returns arrays (not undefined) (6) ✅ POPULAR CATEGORIES API: POST /api/admin/popular-categories endpoint working - successfully added test category (7) ✅ AUTHORIZATION: Admin access control working correctly. CONCLUSION: Backend APIs are fully functional and support the frontend dropdown population. The user's 'gameSubCategories.map is not a function' error was likely a frontend JavaScript issue that has been resolved by the main agent's fix to properly initialize arrays and use correct data structure lookup."
+      - working: false
+        agent: "testing"
+        comment: "❌ FRONTEND ISSUE CONFIRMED: Comprehensive UI testing revealed that while the backend APIs are working perfectly, there is a critical frontend issue preventing access to the Popular Categories Management modal. SPECIFIC FINDINGS: (1) ✅ ADMIN LOGIN: Successfully logged in as admin (admin/admin123) (2) ❌ ADMIN PANEL ACCESS: The admin panel button (⚙️) in the header does not properly navigate to the admin panel interface - clicking it does not change the view from homepage to admin panel (3) ✅ BACKEND API VERIFICATION: Direct API testing confirms GET /api/games returns correct data structure with both subtopics array and sub_subtopics dictionary for all games (4) ❌ MODAL INACCESSIBLE: Cannot test the dropdown functionality because the Popular Categories Management modal is not accessible due to the admin panel navigation issue. ROOT CAUSE: The issue appears to be in the frontend JavaScript routing/navigation system where the admin panel button click handler is not properly changing the currentView state from 'home' to 'admin'. This prevents users from accessing the admin interface entirely, making the dropdown selection issue secondary to this navigation problem. RECOMMENDATION: Fix the admin panel navigation in the Header component's admin button click handler before addressing the dropdown population issues."
 
   - task: "Dynamic HTML5 Category Navbar System"
     implemented: true
