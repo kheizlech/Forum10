@@ -4076,6 +4076,23 @@ def run_popular_forums_test_only():
     print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 80)
 
+def run_popular_categories_test_only():
+    """Run only the Popular Categories API test"""
+    print("🎮 POPULAR CATEGORIES API - FOCUSED TESTING")
+    print("=" * 80)
+    print(f"Testing Backend URL: {BASE_URL}")
+    print(f"Test Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+    
+    # Run the specific test
+    test_popular_categories_api()
+    
+    print("\n" + "=" * 80)
+    print("🎯 POPULAR CATEGORIES API TESTING COMPLETED!")
+    print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+
 if __name__ == "__main__":
     # run_all_tests()
-    run_popular_forums_test_only()
+    # run_popular_forums_test_only()
+    run_popular_categories_test_only()
