@@ -593,9 +593,26 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
       }
     };
 
+    const loadSiteSettings = async () => {
+      try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/site-settings`);
+        if (response.ok) {
+          const settingsData = await response.json();
+          setSiteSettings(settingsData);
+        } else {
+          console.error('Site ayarları yüklenemedi');
+        }
+      } catch (error) {
+        console.error('Site ayarları yüklenirken hata:', error);
+      } finally {
+        setSettingsLoading(false);
+      }
+    };
+
     loadGames();
     loadForumStats();
     loadPopularCategories();
+    loadSiteSettings();
   }, []);
 
   const handleGameClick = (item) => {
