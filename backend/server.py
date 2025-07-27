@@ -2127,7 +2127,7 @@ async def update_popular_categories_order(
         
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token süresi dolmuş")
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Geçersiz token")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Popüler kategoriler sıralaması güncellenirken hata: {str(e)}")
