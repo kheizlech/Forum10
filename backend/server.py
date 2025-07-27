@@ -39,6 +39,7 @@ inventory_collection = db.inventory
 messages_collection = db.messages
 notifications_collection = db.notifications
 settings_collection = db.settings
+popular_categories_config_collection = db.popular_categories_config
 
 # JWT settings
 SECRET_KEY = "your-secret-key-here"
