@@ -4451,6 +4451,153 @@ def test_popular_categories_management_system():
         status_code = response.status_code if response else "No response"
         print_result("Fallback to Auto-Calculation", False, f"Status: {status_code}")
 
+def test_site_settings_functionality():
+    """Test Site Settings Functionality - FOCUS AREA"""
+    print_test_header("Site Settings Functionality")
+    
+    # Test 1: GET /api/site-settings - Public Access (No Authentication Required)
+    print("\n1. Testing GET /api/site-settings - Public Access...")
+    response = make_request("GET", "/site-settings")
+    if response and response.status_code == 200:
+        settings = response.json()
+        print_result("Site Settings Public Access", True, "Endpoint accessible without authentication")
+        
+        # Test 2: Verify Required Fields
+        print("\n2. Testing Required Fields Structure...")
+        required_fields = ["homepage_title", "homepage_description"]
+        has_all_fields = all(field in settings for field in required_fields)
+        print_result("Required Fields Present", has_all_fields, f"Fields: {list(settings.keys())}")
+        
+        # Test 3: Verify Turkish Default Values
+        print("\n3. Testing Turkish Default Values...")
+        expected_title = "Oyun Forumu'na Hoş Geldiniz"
+        expected_description = "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!"
+        
+        title_correct = settings.get("homepage_title") == expected_title
+        description_correct = settings.get("homepage_description") == expected_description
+        
+        print_result("Turkish Title Default", title_correct, 
+                    f"Title: {settings.get('homepage_title')}")
+        print_result("Turkish Description Default", description_correct, 
+                    f"Description: {settings.get('homepage_description')[:50]}...")
+        
+        # Test 4: Verify Data Types
+        print("\n4. Testing Data Types...")
+        title_is_string = isinstance(settings.get("homepage_title"), str)
+        description_is_string = isinstance(settings.get("homepage_description"), str)
+        
+        print_result("Title Data Type", title_is_string, "Title is string")
+        print_result("Description Data Type", description_is_string, "Description is string")
+        
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Site Settings Public Access", False, f"Status: {status_code}")
+        return
+    
+    # Test 5: Admin Authentication for Updates
+    if not admin_token:
+        print_result("Admin Site Settings", False, "No admin token available")
+        return
+    
+    print("\n5. Testing Admin Site Settings Update...")
+    
+    # Test 6: PUT /api/admin/site-settings - Admin Only
+    print("\n6. Testing PUT /api/admin/site-settings - Admin Access...")
+    test_settings = {
+        "homepage_title": "Test Başlığı - Güncellendi",
+        "homepage_description": "Test açıklaması - Admin tarafından güncellendi"
+    }
+    
+    response = make_request_with_method("PUT", "/admin/site-settings", test_settings, admin_token)
+    if response and response.status_code == 200:
+        update_result = response.json()
+        print_result("Admin Update Settings", True, "Settings updated successfully")
+        
+        # Verify response structure
+        if "settings" in update_result:
+            updated_settings = update_result["settings"]
+            title_updated = updated_settings.get("homepage_title") == test_settings["homepage_title"]
+            description_updated = updated_settings.get("homepage_description") == test_settings["homepage_description"]
+            
+            print_result("Update Response Verification", title_updated and description_updated, 
+                        "Updated values returned correctly")
+        else:
+            print_result("Update Response Structure", False, "Missing settings in response")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Admin Update Settings", False, f"Status: {status_code}")
+    
+    # Test 7: Verify Settings Persistence
+    print("\n7. Testing Settings Persistence...")
+    response = make_request("GET", "/site-settings")
+    if response and response.status_code == 200:
+        persisted_settings = response.json()
+        title_persisted = persisted_settings.get("homepage_title") == test_settings["homepage_title"]
+        description_persisted = persisted_settings.get("homepage_description") == test_settings["homepage_description"]
+        
+        print_result("Settings Persistence", title_persisted and description_persisted, 
+                    "Updated settings persist correctly")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Settings Persistence", False, f"Status: {status_code}")
+    
+    # Test 8: Non-Admin Access Denial
+    print("\n8. Testing Non-Admin Access Denial...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("PUT", "/admin/site-settings", test_settings, user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Access Denial", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Access Denial", False, f"Expected 403, got: {status_code}")
+    
+    # Test 9: No Authentication Access Denial
+    print("\n9. Testing No Authentication Access Denial...")
+    response = make_request_with_method("PUT", "/admin/site-settings", test_settings)
+    if response and response.status_code == 401:
+        print_result("No Auth Access Denial", True, "Correctly denied unauthenticated access")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("No Auth Access Denial", False, f"Expected 401, got: {status_code}")
+    
+    # Test 10: Partial Updates
+    print("\n10. Testing Partial Updates...")
+    partial_update = {
+        "homepage_title": "Sadece Başlık Güncellendi"
+        # homepage_description intentionally omitted
+    }
+    
+    response = make_request_with_method("PUT", "/admin/site-settings", partial_update, admin_token)
+    if response and response.status_code == 200:
+        print_result("Partial Update", True, "Partial update accepted")
+        
+        # Verify only title changed, description preserved
+        response = make_request("GET", "/site-settings")
+        if response and response.status_code == 200:
+            current_settings = response.json()
+            title_changed = current_settings.get("homepage_title") == partial_update["homepage_title"]
+            description_preserved = current_settings.get("homepage_description") == test_settings["homepage_description"]
+            
+            print_result("Partial Update Verification", title_changed and description_preserved, 
+                        "Title updated, description preserved")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Partial Update", False, f"Status: {status_code}")
+    
+    # Test 11: Restore Original Settings (Cleanup)
+    print("\n11. Restoring Original Settings...")
+    original_settings = {
+        "homepage_title": "Oyun Forumu'na Hoş Geldiniz",
+        "homepage_description": "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!"
+    }
+    
+    response = make_request_with_method("PUT", "/admin/site-settings", original_settings, admin_token)
+    if response and response.status_code == 200:
+        print_result("Settings Restoration", True, "Original settings restored")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Settings Restoration", False, f"Status: {status_code}")
+
 def run_all_tests():
     """Run all backend tests with focus on Homepage New Topic Creation"""
     print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
