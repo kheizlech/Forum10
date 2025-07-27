@@ -472,7 +472,7 @@ test_plan:
   test_all: false
   test_priority: "high_first"
 
-  - task: "Messaging System Backend APIs"
+agent_communication:
     implemented: true
     working: true
     file: "/app/backend/server.py"
