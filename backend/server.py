@@ -1826,7 +1826,13 @@ async def update_site_settings(
             "message": "Site ayarları başarıyla güncellendi",
             "settings": {
                 "homepage_title": update_data["homepage_title"],
-                "homepage_description": update_data["homepage_description"]
+                "homepage_description": update_data["homepage_description"],
+                "title_size": update_data["title_size"],
+                "title_color": update_data["title_color"],
+                "title_position": update_data["title_position"],
+                "description_size": update_data["description_size"],
+                "description_color": update_data["description_color"],
+                "description_position": update_data["description_position"]
             }
         }
     except Exception as e:
