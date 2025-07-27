@@ -106,15 +106,6 @@ class ConversationResponse(BaseModel):
     unread_count: int = 0
     online: bool = False
 
-# Popular Forums Models
-class PopularForumConfig(BaseModel):
-    game_id: str
-    subtopic: Optional[str] = None  # Ana kategori (Pazar Alanı, Karakter, vs.)
-    sub_subtopic: Optional[str] = None  # Alt kategori (Silah Satışı, Stat Rehberi, vs.)
-    enabled: bool = True
-    display_order: int = 0
-    custom_title: Optional[str] = None
-    custom_description: Optional[str] = None
 
 # WebSocket Connection Manager
 class ConnectionManager:
