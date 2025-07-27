@@ -308,6 +308,59 @@ const Header = React.forwardRef(({ setCurrentView, currentView, setSearchQuery, 
               <p className="text-xs text-gray-400 -mt-1 group-hover:text-gray-300 transition-colors">Türkiye'nin Gaming Topluluğu</p>
             </div>
           </div>
+
+          {/* Search Section */}
+          <div className="hidden md:flex flex-1 max-w-2xl mx-8 relative">
+            <div className="relative w-full">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={handleSearchInputChange}
+                  onKeyPress={handleSearchKeyPress}
+                  onFocus={() => searchInput.length >= 2 && setShowSearchSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 200)}
+                  placeholder="Konular, kullanıcılar veya oyunlarda arama yapın..."
+                  className="w-full bg-gray-800 border border-gray-600 rounded-full py-3 px-4 pl-12 pr-16 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-300"
+                />
+                <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
+                  🔍
+                </div>
+                <button
+                  onClick={() => setShowAdvancedSearch(!showAdvancedSearch)}
+                  className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-600 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+                  title="Gelişmiş Arama"
+                >
+                  ⚙️
+                </button>
+              </div>
+
+              {/* Search Suggestions */}
+              {showSearchSuggestions && searchSuggestions.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-xl z-50 max-h-96 overflow-y-auto">
+                  {searchSuggestions.map((suggestion, index) => (
+                    <div
+                      key={index}
+                      onClick={() => handleSuggestionClick(suggestion)}
+                      className="px-4 py-3 hover:bg-gray-700 cursor-pointer flex items-center space-x-3 border-b border-gray-700 last:border-b-0"
+                    >
+                      <span className="text-xl">{suggestion.icon}</span>
+                      <div className="flex-1">
+                        <div className="text-white font-medium">{suggestion.text}</div>
+                        {suggestion.game && (
+                          <div className="text-sm text-gray-400">{suggestion.game}</div>
+                        )}
+                      </div>
+                      <span className="text-xs bg-gray-700 px-2 py-1 rounded text-gray-300">
+                        {suggestion.type === 'topic' ? 'Konu' : 
+                         suggestion.type === 'user' ? 'Kullanıcı' : 'Oyun'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
           
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center space-x-6">
