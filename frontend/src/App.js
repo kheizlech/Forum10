@@ -2693,7 +2693,8 @@ const PopularCategoriesManagement = ({ token }) => {
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/games`);
       if (response.ok) {
         const data = await response.json();
-        setGames(data.games || []);
+        // API doğrudan array döndürüyor, .games wrapper yok
+        setGames(Array.isArray(data) ? data : data.games || []);
       }
     } catch (error) {
       console.error('Oyunlar yüklenirken hata:', error);
