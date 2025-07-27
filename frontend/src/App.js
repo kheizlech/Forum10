@@ -869,13 +869,16 @@ const LoginPage = ({ setCurrentView }) => {
 
       if (response.ok) {
         const data = await response.json();
+        console.log('Login successful:', data); // Debug log
         login(data.user, data.token);
+        console.log('Setting current view to home...'); // Debug log
         setCurrentView('home');
       } else {
         const errorData = await response.json();
         setError(errorData.detail || 'Giriş başarısız');
       }
     } catch (err) {
+      console.error('Login error:', err); // Debug log
       setError('Bağlantı hatası');
     } finally {
       setLoading(false);
