@@ -1199,73 +1199,142 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
         </div>
       </div>
 
-      {/* HTML5 Dinamik Kategori Navbar */}
-      <nav className="bg-gray-800/50 rounded-2xl border border-gray-700/50 overflow-hidden">
-        <div className="px-6 py-4">
-          <h2 className="text-lg font-semibold text-gray-300 mb-4 flex items-center space-x-2">
-            <span>📁</span>
-            <span>Kategoriler</span>
-          </h2>
+      {/* YENİ MODERNİZE EDİLMİŞ KATEGORİ NAVBAR */}
+      <nav className="bg-gradient-to-r from-gray-900/95 via-gray-800/95 to-gray-900/95 rounded-3xl border border-gray-600/30 overflow-hidden backdrop-blur-sm shadow-2xl shadow-purple-500/10">
+        <div className="px-8 py-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent flex items-center space-x-3">
+              <div className="relative">
+                <span className="text-2xl animate-pulse">🎯</span>
+                <div className="absolute -top-1 -right-1 w-2 h-2 bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full animate-ping"></div>
+              </div>
+              <span>Forum Kategorileri</span>
+            </h2>
+            <div className="text-sm text-gray-400 bg-gray-800/50 px-3 py-1 rounded-full border border-gray-600/30">
+              {topics.length} toplam konu
+            </div>
+          </div>
           
-          <ul className="flex flex-wrap gap-2">
-            {/* Tümü Butonu */}
-            <li>
-              <button
-                onClick={() => {
-                  setSelectedSubtopic(null);
-                  setSelectedSubSubtopic(null);
-                }}
-                className={`px-4 py-2 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            {/* Tümü Butonu - Özel tasarım */}
+            <button
+              onClick={() => {
+                setSelectedSubtopic(null);
+                setSelectedSubSubtopic(null);
+              }}
+              className={`group relative overflow-hidden rounded-2xl transition-all duration-300 transform hover:scale-102 ${
+                !selectedSubtopic 
+                  ? 'bg-gradient-to-br from-cyan-500 via-blue-600 to-purple-600 text-white shadow-xl shadow-blue-500/30 ring-2 ring-blue-400/50' 
+                  : 'bg-gradient-to-br from-gray-700/80 to-gray-800/80 hover:from-gray-600/80 hover:to-gray-700/80 text-gray-300 hover:text-white border border-gray-600/30 hover:border-gray-500/50'
+              }`}
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative px-4 py-4 flex flex-col items-center space-y-2">
+                <div className="text-2xl group-hover:scale-110 transition-transform duration-300">🏠</div>
+                <div className="font-semibold text-sm">Tümü</div>
+                <div className={`text-xs px-2 py-1 rounded-full font-medium ${
                   !selectedSubtopic 
-                    ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-500/25' 
-                    : 'bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 hover:text-white'
-                }`}
-              >
-                <span>🏠</span>
-                <span>Tümü</span>
-                <span className="text-xs bg-gray-600/50 px-2 py-1 rounded-full">
+                    ? 'bg-white/20 text-white' 
+                    : 'bg-gray-600/50 text-gray-400 group-hover:bg-gray-500/50'
+                }`}>
                   {getActiveTopicCount()}
-                </span>
-              </button>
-            </li>
+                </div>
+              </div>
+            </button>
 
-            {/* Dinamik Kategoriler */}
-            {gameCategories?.subtopics?.map((subtopic) => {
+            {/* Dinamik Kategoriler - Modern kart tasarımı */}
+            {gameCategories?.subtopics?.map((subtopic, index) => {
               const topicCount = topics.filter(topic => topic.subtopic === subtopic).length;
               const isActive = selectedSubtopic === subtopic;
               
+              // Kategori renk şeması
+              const categoryColors = {
+                'Pazar Alanı': { 
+                  bg: 'from-emerald-500 via-green-600 to-teal-600', 
+                  shadow: 'shadow-emerald-500/30', 
+                  ring: 'ring-emerald-400/50',
+                  icon: '🏪',
+                  glow: 'group-hover:shadow-emerald-400/40'
+                },
+                'Karakter': { 
+                  bg: 'from-red-500 via-rose-600 to-pink-600', 
+                  shadow: 'shadow-red-500/30', 
+                  ring: 'ring-red-400/50',
+                  icon: '⚔️',
+                  glow: 'group-hover:shadow-red-400/40'
+                },
+                'Serverlar': { 
+                  bg: 'from-blue-500 via-indigo-600 to-purple-600', 
+                  shadow: 'shadow-blue-500/30', 
+                  ring: 'ring-blue-400/50',
+                  icon: '🌐',
+                  glow: 'group-hover:shadow-blue-400/40'
+                },
+                'Rehberler': { 
+                  bg: 'from-amber-500 via-orange-600 to-red-600', 
+                  shadow: 'shadow-amber-500/30', 
+                  ring: 'ring-amber-400/50',
+                  icon: '📚',
+                  glow: 'group-hover:shadow-amber-400/40'
+                },
+                'Duyurular': { 
+                  bg: 'from-violet-500 via-purple-600 to-indigo-600', 
+                  shadow: 'shadow-violet-500/30', 
+                  ring: 'ring-violet-400/50',
+                  icon: '📢',
+                  glow: 'group-hover:shadow-violet-400/40'
+                }
+              };
+              
+              const colors = categoryColors[subtopic] || {
+                bg: 'from-gray-500 via-gray-600 to-gray-700',
+                shadow: 'shadow-gray-500/30',
+                ring: 'ring-gray-400/50',
+                icon: '📁',
+                glow: 'group-hover:shadow-gray-400/40'
+              };
+              
               return (
-                <li key={subtopic}>
-                  <button
-                    onClick={() => {
-                      setSelectedSubtopic(subtopic);
-                      setSelectedSubSubtopic(null);
-                    }}
-                    className={`px-4 py-2 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
-                      isActive
-                        ? 'bg-gradient-to-r from-purple-600 to-purple-700 text-white shadow-lg shadow-purple-500/25'
-                        : 'bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    <span>
-                      {subtopic === 'Pazar Alanı' && '🏪'}
-                      {subtopic === 'Karakter' && '⚔️'}
-                      {subtopic === 'Serverlar' && '🌐'}
-                      {subtopic === 'Rehberler' && '📚'}
-                      {subtopic === 'Duyurular' && '📢'}
-                      {!['Pazar Alanı', 'Karakter', 'Serverlar', 'Rehberler', 'Duyurular'].includes(subtopic) && '📁'}
-                    </span>
-                    <span>{subtopic}</span>
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      isActive ? 'bg-white/20' : 'bg-gray-600/50'
+                <button
+                  key={subtopic}
+                  onClick={() => {
+                    setSelectedSubtopic(subtopic);
+                    setSelectedSubSubtopic(null);
+                  }}
+                  className={`group relative overflow-hidden rounded-2xl transition-all duration-300 transform hover:scale-102 hover:-translate-y-1 ${
+                    isActive
+                      ? `bg-gradient-to-br ${colors.bg} text-white shadow-xl ${colors.shadow} ring-2 ${colors.ring}`
+                      : `bg-gradient-to-br from-gray-700/80 to-gray-800/80 hover:from-gray-600/80 hover:to-gray-700/80 text-gray-300 hover:text-white border border-gray-600/30 hover:border-gray-500/50 ${colors.glow}`
+                  }`}
+                >
+                  {/* Glow efekti */}
+                  <div className={`absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300`}></div>
+                  
+                  {/* İçerik */}
+                  <div className="relative px-4 py-4 flex flex-col items-center space-y-2">
+                    <div className="text-2xl group-hover:scale-110 transition-transform duration-300 drop-shadow-lg">
+                      {colors.icon}
+                    </div>
+                    <div className="font-semibold text-sm text-center leading-tight">
+                      {subtopic}
+                    </div>
+                    <div className={`text-xs px-2 py-1 rounded-full font-medium transition-all duration-300 ${
+                      isActive 
+                        ? 'bg-white/20 text-white' 
+                        : 'bg-gray-600/50 text-gray-400 group-hover:bg-gray-500/50 group-hover:text-gray-300'
                     }`}>
                       {topicCount}
-                    </span>
-                  </button>
-                </li>
+                    </div>
+                  </div>
+
+                  {/* Alt köşe dekoratif element */}
+                  <div className={`absolute -bottom-2 -right-2 w-6 h-6 rounded-full opacity-20 transition-all duration-300 ${
+                    isActive ? colors.bg : 'bg-gray-500 group-hover:opacity-40'
+                  }`}></div>
+                </button>
               );
             })}
-          </ul>
+          </div>
         </div>
 
         {/* Alt Kategoriler Navbar */}
