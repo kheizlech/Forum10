@@ -3561,6 +3561,271 @@ def test_popular_forums_management():
         else:
             print_result("Display Order", False, "Failed to set ordered config")
 
+def test_search_and_filtering_system():
+    """Test NEW Search and Filtering System - COMPREHENSIVE TESTING"""
+    print_test_header("Search and Filtering System - NEW FEATURE")
+    
+    # Test 1: POST /api/search - Global search endpoint with filters
+    print("\n1. Testing Global Search Endpoint...")
+    
+    # Basic search for existing topic titles
+    search_data = {
+        "query": "Efsanevi Kılıç",
+        "content_type": "all",
+        "sort_by": "relevance",
+        "page": 1,
+        "limit": 10
+    }
+    
+    response = make_request_with_method("POST", "/search", search_data)
+    if response and response.status_code == 200:
+        results = response.json()
+        required_fields = ["topics", "users", "total_count", "search_time", "query", "filters"]
+        has_all_fields = all(field in results for field in required_fields)
+        print_result("Global Search Structure", has_all_fields, f"Found {results.get('total_count', 0)} results")
+        
+        # Check if we found the expected topic
+        if results.get("topics"):
+            found_topic = any("Efsanevi" in topic.get("title", "") for topic in results["topics"])
+            print_result("Search Topic Content", found_topic, "Found topic with 'Efsanevi Kılıç' in title")
+        else:
+            print_result("Search Topic Content", False, "No topics found in search results")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Global Search Endpoint", False, f"Status: {status_code}")
+    
+    # Test 2: User Search
+    print("\n2. Testing User Search...")
+    user_search_data = {
+        "query": "admin",
+        "content_type": "users",
+        "sort_by": "relevance"
+    }
+    
+    response = make_request_with_method("POST", "/search", user_search_data)
+    if response and response.status_code == 200:
+        results = response.json()
+        if results.get("users"):
+            found_admin = any("admin" in user.get("username", "").lower() for user in results["users"])
+            print_result("User Search", found_admin, f"Found {len(results['users'])} users")
+            
+            # Check user structure
+            if results["users"]:
+                user = results["users"][0]
+                user_fields = ["username", "topic_count", "reply_count", "username_highlighted"]
+                has_user_fields = all(field in user for field in user_fields)
+                print_result("User Search Structure", has_user_fields, f"User fields: {list(user.keys())}")
+        else:
+            print_result("User Search", False, "No users found")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("User Search", False, f"Status: {status_code}")
+    
+    # Test 3: Game Search
+    print("\n3. Testing Game-Specific Search...")
+    game_search_data = {
+        "query": "Knight Online",
+        "content_type": "all",
+        "game_id": "knight_online"
+    }
+    
+    response = make_request_with_method("POST", "/search", game_search_data)
+    if response and response.status_code == 200:
+        results = response.json()
+        if results.get("topics"):
+            all_knight_online = all(topic.get("game_id") == "knight_online" for topic in results["topics"])
+            print_result("Game-Specific Search", all_knight_online, f"Found {len(results['topics'])} Knight Online topics")
+        else:
+            print_result("Game-Specific Search", True, "No topics found (acceptable for specific search)")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Game-Specific Search", False, f"Status: {status_code}")
+    
+    # Test 4: Advanced Filtering - Category and Sub-category
+    print("\n4. Testing Advanced Filtering...")
+    filter_search_data = {
+        "query": "satılık",
+        "game_id": "knight_online",
+        "subtopic": "Pazar Alanı",
+        "sub_subtopic": "Silah Satışı",
+        "content_type": "topics"
+    }
+    
+    response = make_request_with_method("POST", "/search", filter_search_data)
+    if response and response.status_code == 200:
+        results = response.json()
+        if results.get("topics"):
+            correct_filters = all(
+                topic.get("game_id") == "knight_online" and 
+                topic.get("subtopic") == "Pazar Alanı" and
+                topic.get("sub_subtopic") == "Silah Satışı"
+                for topic in results["topics"]
+            )
+            print_result("Advanced Filtering", correct_filters, f"Found {len(results['topics'])} filtered topics")
+        else:
+            print_result("Advanced Filtering", True, "No topics found with specific filters (acceptable)")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Advanced Filtering", False, f"Status: {status_code}")
+    
+    # Test 5: Sorting Options
+    print("\n5. Testing Sorting Options...")
+    for sort_type in ["relevance", "date", "popularity"]:
+        sort_search_data = {
+            "query": "oyun",
+            "sort_by": sort_type,
+            "limit": 5
+        }
+        
+        response = make_request_with_method("POST", "/search", sort_search_data)
+        if response and response.status_code == 200:
+            results = response.json()
+            print_result(f"Sort by {sort_type}", True, f"Found {results.get('total_count', 0)} results")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result(f"Sort by {sort_type}", False, f"Status: {status_code}")
+    
+    # Test 6: GET /api/search/suggestions - Auto-complete suggestions
+    print("\n6. Testing Search Suggestions...")
+    response = make_request_with_method("GET", "/search/suggestions?q=Ef&limit=5")
+    if response and response.status_code == 200:
+        suggestions = response.json()
+        if "suggestions" in suggestions:
+            print_result("Search Suggestions", len(suggestions["suggestions"]) > 0, 
+                        f"Found {len(suggestions['suggestions'])} suggestions")
+            
+            # Check suggestion structure
+            if suggestions["suggestions"]:
+                suggestion = suggestions["suggestions"][0]
+                suggestion_fields = ["text", "type", "game", "icon"]
+                has_suggestion_fields = all(field in suggestion for field in suggestion_fields)
+                print_result("Suggestion Structure", has_suggestion_fields, 
+                           f"Suggestion: {suggestion.get('text', '')}")
+        else:
+            print_result("Search Suggestions", False, "No suggestions field in response")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Search Suggestions", False, f"Status: {status_code}")
+    
+    # Test 7: GET /api/search/popular - Popular search terms
+    print("\n7. Testing Popular Search Terms...")
+    response = make_request_with_method("GET", "/search/popular")
+    if response and response.status_code == 200:
+        popular = response.json()
+        required_popular_fields = ["popular_topics", "popular_games", "popular_categories"]
+        has_popular_fields = all(field in popular for field in required_popular_fields)
+        print_result("Popular Searches Structure", has_popular_fields, 
+                    f"Fields: {list(popular.keys())}")
+        
+        # Check popular topics
+        if popular.get("popular_topics"):
+            topic = popular["popular_topics"][0]
+            topic_fields = ["title", "reply_count", "game_id"]
+            has_topic_fields = all(field in topic for field in topic_fields)
+            print_result("Popular Topics Structure", has_topic_fields, 
+                        f"Found {len(popular['popular_topics'])} popular topics")
+        
+        # Check popular games
+        if popular.get("popular_games"):
+            game = popular["popular_games"][0]
+            game_fields = ["term", "count", "type"]
+            has_game_fields = all(field in game for field in game_fields)
+            print_result("Popular Games Structure", has_game_fields, 
+                        f"Found {len(popular['popular_games'])} popular games")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Popular Search Terms", False, f"Status: {status_code}")
+    
+    # Test 8: GET /api/search/filters - Filter options
+    print("\n8. Testing Filter Options...")
+    response = make_request_with_method("GET", "/search/filters")
+    if response and response.status_code == 200:
+        filters = response.json()
+        required_filter_fields = ["games", "subtopics", "authors", "date_ranges", "sort_options"]
+        has_filter_fields = all(field in filters for field in required_filter_fields)
+        print_result("Filter Options Structure", has_filter_fields, 
+                    f"Fields: {list(filters.keys())}")
+        
+        # Check games filter
+        if filters.get("games"):
+            print_result("Games Filter", len(filters["games"]) >= 5, 
+                        f"Found {len(filters['games'])} games for filtering")
+        
+        # Check subtopics filter
+        if filters.get("subtopics"):
+            expected_subtopics = ["Pazar Alanı", "Karakter", "Serverlar", "Rehberler", "Duyurular"]
+            has_expected = any(subtopic in filters["subtopics"] for subtopic in expected_subtopics)
+            print_result("Subtopics Filter", has_expected, 
+                        f"Found {len(filters['subtopics'])} subtopics")
+        
+        # Check sort options
+        if filters.get("sort_options"):
+            expected_sorts = ["relevance", "date", "popularity"]
+            sort_values = [opt.get("value") for opt in filters["sort_options"]]
+            has_all_sorts = all(sort_val in sort_values for sort_val in expected_sorts)
+            print_result("Sort Options Filter", has_all_sorts, 
+                        f"Sort options: {sort_values}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Filter Options", False, f"Status: {status_code}")
+    
+    # Test 9: Edge Cases - Empty and Invalid Queries
+    print("\n9. Testing Edge Cases...")
+    
+    # Empty query
+    empty_search = {"query": ""}
+    response = make_request_with_method("POST", "/search", empty_search)
+    if response and response.status_code == 400:
+        print_result("Empty Query Validation", True, "Correctly rejected empty query")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Empty Query Validation", False, f"Expected 400, got: {status_code}")
+    
+    # Single character query
+    single_char_search = {"query": "a"}
+    response = make_request_with_method("POST", "/search", single_char_search)
+    if response and response.status_code == 400:
+        print_result("Single Character Validation", True, "Correctly rejected single character query")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Single Character Validation", False, f"Expected 400, got: {status_code}")
+    
+    # Special characters
+    special_search = {"query": "!@#$%"}
+    response = make_request_with_method("POST", "/search", special_search)
+    if response and response.status_code == 200:
+        results = response.json()
+        print_result("Special Characters Search", True, 
+                    f"Handled special characters, found {results.get('total_count', 0)} results")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Special Characters Search", False, f"Status: {status_code}")
+    
+    # Test 10: Search Suggestions Edge Cases
+    print("\n10. Testing Search Suggestions Edge Cases...")
+    
+    # Short query for suggestions
+    response = make_request_with_method("GET", "/search/suggestions?q=a")
+    if response and response.status_code == 200:
+        suggestions = response.json()
+        if suggestions.get("suggestions") == []:
+            print_result("Short Query Suggestions", True, "Correctly returned empty suggestions for short query")
+        else:
+            print_result("Short Query Suggestions", False, "Should return empty for short query")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Short Query Suggestions", False, f"Status: {status_code}")
+    
+    # Valid query for suggestions
+    response = make_request_with_method("GET", "/search/suggestions?q=Knight&limit=3")
+    if response and response.status_code == 200:
+        suggestions = response.json()
+        print_result("Valid Query Suggestions", len(suggestions.get("suggestions", [])) > 0, 
+                    f"Found {len(suggestions.get('suggestions', []))} suggestions for 'Knight'")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Valid Query Suggestions", False, f"Status: {status_code}")
+
 def run_all_tests():
     """Run all backend tests with focus on Homepage New Topic Creation"""
     print("🎮 TURKISH GAMING FORUM - BACKEND API COMPREHENSIVE TEST SUITE")
