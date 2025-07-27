@@ -1790,6 +1790,75 @@ async def update_site_settings(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Site ayarları güncellenemedi: {str(e)}")
 
+# Popüler Kategoriler API - Anasayfa için
+@app.get("/api/popular-categories")
+async def get_popular_categories():
+    """En popüler 10 kategoriyi getir (konu sayısına göre)"""
+    try:
+        # Tüm oyunları ve kategorilerini getir
+        games = list(games_collection.find({}, {"_id": 0}))
+        
+        # Kategori popülerliğini hesapla
+        category_stats = []
+        
+        for game in games:
+            game_id = game.get("game_id")
+            game_name = game.get("name")
+            game_image = game.get("image")
+            
+            # Her subtopic için istatistikleri hesapla
+            subtopics = game.get("subtopics", [])
+            for subtopic in subtopics:
+                # Bu kategori için konu sayısını hesapla
+                topic_count = topics_collection.count_documents({
+                    "game_id": game_id,
+                    "subtopic": subtopic
+                })
+                
+                if topic_count > 0:  # Sadece konu sayısı 0'dan büyük olanları ekle
+                    category_stats.append({
+                        "game_id": game_id,
+                        "game_name": game_name,
+                        "game_image": game_image,
+                        "category": subtopic,
+                        "category_type": "subtopic",
+                        "topic_count": topic_count,
+                        "display_name": f"{game_name} - {subtopic}"
+                    })
+                
+                # Sub-subtopic'ler için de hesapla
+                sub_subtopics = game.get("sub_subtopics", {}).get(subtopic, [])
+                for sub_subtopic in sub_subtopics:
+                    sub_topic_count = topics_collection.count_documents({
+                        "game_id": game_id,
+                        "subtopic": subtopic,
+                        "sub_subtopic": sub_subtopic
+                    })
+                    
+                    if sub_topic_count > 0:
+                        category_stats.append({
+                            "game_id": game_id,
+                            "game_name": game_name,
+                            "game_image": game_image,
+                            "category": subtopic,
+                            "sub_category": sub_subtopic,
+                            "category_type": "sub_subtopic",
+                            "topic_count": sub_topic_count,
+                            "display_name": f"{game_name} - {subtopic} - {sub_subtopic}"
+                        })
+        
+        # Konu sayısına göre sırala ve en popüler 10'unu al
+        popular_categories = sorted(category_stats, key=lambda x: x["topic_count"], reverse=True)[:10]
+        
+        return {
+            "popular_categories": popular_categories,
+            "total_categories": len(category_stats),
+            "last_updated": datetime.utcnow().isoformat()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popüler kategoriler alınırken hata: {str(e)}")
+
 # Initialize demo data on startup
 @app.on_event("startup")
 async def startup_event():
