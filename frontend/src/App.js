@@ -390,7 +390,11 @@ const Header = React.forwardRef(({ setCurrentView, currentView, setSearchQuery, 
                 
                 {user.role === 'admin' && (
                   <NavButton 
-                    onClick={() => setCurrentView('admin')}
+                    onClick={() => {
+                      console.log('Admin panel button clicked, current view:', currentView); // Debug log
+                      setCurrentView('admin');
+                      console.log('Setting current view to admin...'); // Debug log
+                    }}
                     isActive={currentView === 'admin'}
                     icon="⚙️"
                     text="Admin Panel"
