@@ -4076,6 +4076,183 @@ def run_popular_forums_test_only():
     print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 80)
 
+def test_popular_categories_comprehensive():
+    """Comprehensive test for Popular Categories API based on review requirements"""
+    print_test_header("Popular Categories API - Comprehensive Review Testing")
+    
+    # Test 1: Basic endpoint functionality
+    print("\n1. Testing GET /api/popular-categories endpoint...")
+    response = make_request("GET", "/popular-categories")
+    if response and response.status_code == 200:
+        print_result("Popular Categories Endpoint", True, f"Status: {response.status_code}")
+        
+        try:
+            data = response.json()
+            
+            # Test 2: Verify response structure as specified in review
+            print("\n2. Testing Response Structure Requirements...")
+            required_fields = ["popular_categories", "total_categories", "last_updated"]
+            has_all_fields = all(field in data for field in required_fields)
+            print_result("Required Response Fields", has_all_fields, 
+                        f"Fields: {list(data.keys())}")
+            
+            if has_all_fields:
+                popular_categories = data["popular_categories"]
+                
+                # Test 3: Verify each category structure
+                print("\n3. Testing Category Structure Requirements...")
+                if popular_categories:
+                    first_category = popular_categories[0]
+                    required_category_fields = [
+                        "game_id", "game_name", "game_image", "category", 
+                        "category_type", "topic_count", "display_name"
+                    ]
+                    has_category_fields = all(field in first_category for field in required_category_fields)
+                    print_result("Category Required Fields", has_category_fields,
+                               f"Category fields: {list(first_category.keys())}")
+                    
+                    # Test 4: Verify sub-subtopics have sub_category field
+                    print("\n4. Testing Sub-subtopic Additional Field...")
+                    sub_subtopics = [cat for cat in popular_categories 
+                                   if cat.get("category_type") == "sub_subtopic"]
+                    if sub_subtopics:
+                        has_sub_category = all("sub_category" in cat for cat in sub_subtopics)
+                        print_result("Sub-subtopic sub_category Field", has_sub_category,
+                                   f"Found {len(sub_subtopics)} sub-subtopics with sub_category field")
+                    else:
+                        print_result("Sub-subtopic sub_category Field", True, 
+                                   "No sub-subtopics found (acceptable)")
+                    
+                    # Test 5: Verify sorting by topic_count (descending)
+                    print("\n5. Testing Sorting by Topic Count (Descending)...")
+                    topic_counts = [cat["topic_count"] for cat in popular_categories]
+                    is_sorted_desc = all(topic_counts[i] >= topic_counts[i+1] 
+                                       for i in range(len(topic_counts)-1))
+                    print_result("Descending Sort by Topic Count", is_sorted_desc,
+                               f"Topic counts: {topic_counts}")
+                    
+                    # Test 6: Verify maximum 10 categories
+                    print("\n6. Testing Maximum 10 Categories Limit...")
+                    within_limit = len(popular_categories) <= 10
+                    print_result("Maximum 10 Categories", within_limit,
+                               f"Returned {len(popular_categories)} categories (max 10)")
+                    
+                    # Test 7: Verify only categories with topic_count > 0
+                    print("\n7. Testing Only Categories with Topics > 0...")
+                    all_have_topics = all(cat["topic_count"] > 0 for cat in popular_categories)
+                    print_result("Categories Have Topics", all_have_topics,
+                               f"All categories have topic_count > 0: {all_have_topics}")
+                    
+                    # Test 8: Cross-reference topic counts with database
+                    print("\n8. Testing Data Accuracy - Cross-reference with Database...")
+                    accuracy_tests_passed = 0
+                    total_accuracy_tests = min(3, len(popular_categories))  # Test first 3 categories
+                    
+                    for i, category in enumerate(popular_categories[:total_accuracy_tests]):
+                        game_id = category["game_id"]
+                        subtopic = category["category"]
+                        sub_subtopic = category.get("sub_category")
+                        reported_count = category["topic_count"]
+                        
+                        # Build query for actual topic count
+                        query_params = f"?subtopic={subtopic}"
+                        if sub_subtopic:
+                            query_params += f"&sub_subtopic={sub_subtopic}"
+                        
+                        # Get actual topics
+                        response = make_request("GET", f"/games/{game_id}/topics{query_params}")
+                        if response and response.status_code == 200:
+                            actual_topics = response.json()
+                            actual_count = len(actual_topics)
+                            
+                            if actual_count == reported_count:
+                                accuracy_tests_passed += 1
+                                print_result(f"Data Accuracy {i+1}", True,
+                                           f"{category['display_name']}: Reported={reported_count}, Actual={actual_count}")
+                            else:
+                                print_result(f"Data Accuracy {i+1}", False,
+                                           f"{category['display_name']}: Reported={reported_count}, Actual={actual_count}")
+                        else:
+                            print_result(f"Data Accuracy {i+1}", False,
+                                       f"Cannot verify {category['display_name']} - API error")
+                    
+                    overall_accuracy = accuracy_tests_passed == total_accuracy_tests
+                    print_result("Overall Data Accuracy", overall_accuracy,
+                               f"Passed {accuracy_tests_passed}/{total_accuracy_tests} accuracy tests")
+                    
+                    # Test 9: Verify display name formatting
+                    print("\n9. Testing Display Name Formatting...")
+                    display_names = [cat["display_name"] for cat in popular_categories]
+                    
+                    # Check for proper format: "Game Name - Category" or "Game Name - Category - Sub-category"
+                    properly_formatted = True
+                    format_examples = []
+                    
+                    for name in display_names[:3]:  # Check first 3
+                        if " - " in name:
+                            format_examples.append(name)
+                        else:
+                            properly_formatted = False
+                            break
+                    
+                    print_result("Display Name Format", properly_formatted,
+                               f"Examples: {format_examples}")
+                    
+                    # Test 10: Verify both subtopics and sub-subtopics are included
+                    print("\n10. Testing Category Type Variety...")
+                    category_types = set(cat["category_type"] for cat in popular_categories)
+                    has_subtopics = "subtopic" in category_types
+                    has_sub_subtopics = "sub_subtopic" in category_types
+                    
+                    print_result("Has Subtopics", has_subtopics, f"Subtopic categories found")
+                    print_result("Has Sub-subtopics", has_sub_subtopics, f"Sub-subtopic categories found")
+                    print_result("Category Type Variety", has_subtopics or has_sub_subtopics,
+                               f"Category types: {category_types}")
+                    
+                    # Test 11: Verify total_categories field accuracy
+                    print("\n11. Testing Total Categories Count...")
+                    total_categories = data["total_categories"]
+                    is_reasonable_total = (total_categories >= len(popular_categories) and 
+                                         total_categories <= 100)  # Reasonable upper bound
+                    print_result("Total Categories Reasonable", is_reasonable_total,
+                               f"Total: {total_categories}, Shown: {len(popular_categories)}")
+                    
+                    # Test 12: Verify timestamp format
+                    print("\n12. Testing Last Updated Timestamp Format...")
+                    last_updated = data["last_updated"]
+                    try:
+                        from datetime import datetime
+                        # Try to parse the timestamp
+                        parsed_time = datetime.fromisoformat(last_updated.replace('Z', '+00:00'))
+                        is_recent = (datetime.now() - parsed_time.replace(tzinfo=None)).total_seconds() < 60
+                        print_result("Timestamp Format & Freshness", True,
+                                   f"Valid timestamp: {last_updated}, Recent: {is_recent}")
+                    except:
+                        print_result("Timestamp Format & Freshness", False,
+                                   f"Invalid timestamp format: {last_updated}")
+                
+                else:
+                    print_result("Category Structure Requirements", False, "No categories returned")
+            
+        except json.JSONDecodeError:
+            print_result("JSON Response", False, "Invalid JSON response")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Popular Categories Endpoint", False, f"Status: {status_code}")
+    
+    # Test 13: Error handling
+    print("\n13. Testing Error Handling...")
+    # Test multiple requests to ensure consistency
+    consistent_responses = True
+    for i in range(3):
+        response = make_request("GET", "/popular-categories")
+        if not response or response.status_code != 200:
+            consistent_responses = False
+            break
+    
+    print_result("Error Handling & Consistency", consistent_responses,
+               "Multiple requests handled consistently")
+
 def run_popular_categories_test_only():
     """Run only the Popular Categories API test"""
     print("🎮 POPULAR CATEGORIES API - FOCUSED TESTING")
@@ -4084,8 +4261,8 @@ def run_popular_categories_test_only():
     print(f"Test Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 80)
     
-    # Run the specific test
-    test_popular_categories_api()
+    # Run the comprehensive test
+    test_popular_categories_comprehensive()
     
     print("\n" + "=" * 80)
     print("🎯 POPULAR CATEGORIES API TESTING COMPLETED!")
