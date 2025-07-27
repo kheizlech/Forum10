@@ -4687,6 +4687,13 @@ def run_all_tests():
         
         test_search_and_filtering_system()
         
+        # SITE SETTINGS FUNCTIONALITY TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: SITE SETTINGS FUNCTIONALITY TESTING")
+        print("🎯" * 40)
+        
+        test_site_settings_functionality()
+        
         print("\n" + "=" * 80)
         print("🎯 BACKEND TESTING COMPLETED!")
         print(f"Test completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
