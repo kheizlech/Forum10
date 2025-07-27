@@ -4886,4 +4886,504 @@ const MessagesPage = ({ refreshUnreadCount }) => {
   );
 };
 
+// ============= SEARCH SYSTEM COMPONENTS =============
+
+// Search Page Component
+const SearchPage = ({ searchQuery, searchFilters, setSearchQuery, setSearchFilters }) => {
+  const [searchResults, setSearchResults] = useState({ topics: [], users: [], total_count: 0 });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [filterOptions, setFilterOptions] = useState({});
+  const [popularSearches, setPopularSearches] = useState({});
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  
+  // Arama formu state
+  const [searchForm, setSearchForm] = useState({
+    query: searchQuery || '',
+    game_id: searchFilters.game_id || '',
+    subtopic: searchFilters.subtopic || '',
+    sub_subtopic: searchFilters.sub_subtopic || '',
+    author: searchFilters.author || '',
+    date_from: searchFilters.date_from || '',
+    date_to: searchFilters.date_to || '',
+    content_type: searchFilters.content_type || 'all',
+    sort_by: searchFilters.sort_by || 'relevance',
+    page: 1,
+    limit: 20
+  });
+
+  const { user, token } = useAuth();
+
+  // İlk yüklemede arama yap
+  useEffect(() => {
+    if (searchQuery && searchQuery.trim().length >= 2) {
+      handleSearch();
+    }
+    loadFilterOptions();
+    loadPopularSearches();
+  }, []);
+
+  // searchQuery prop değiştiğinde arama yap
+  useEffect(() => {
+    if (searchQuery && searchQuery !== searchForm.query) {
+      setSearchForm(prev => ({ ...prev, query: searchQuery }));
+      handleSearch();
+    }
+  }, [searchQuery]);
+
+  // Filtre seçeneklerini yükle
+  const loadFilterOptions = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/search/filters`);
+      if (response.ok) {
+        const data = await response.json();
+        setFilterOptions(data);
+      }
+    } catch (err) {
+      console.error('Filter options loading error:', err);
+    }
+  };
+
+  // Popüler aramaları yükle
+  const loadPopularSearches = async () => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/search/popular`);
+      if (response.ok) {
+        const data = await response.json();
+        setPopularSearches(data);
+      }
+    } catch (err) {
+      console.error('Popular searches loading error:', err);
+    }
+  };
+
+  // Arama yap
+  const handleSearch = async () => {
+    if (!searchForm.query || searchForm.query.trim().length < 2) {
+      setError('Arama terimi en az 2 karakter olmalıdır');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/search`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(searchForm)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setSearchResults(data);
+        setSearchQuery(searchForm.query);
+        setSearchFilters(searchForm);
+      } else {
+        const errorData = await response.json();
+        setError(errorData.detail || 'Arama sırasında hata oluştu');
+      }
+    } catch (err) {
+      console.error('Search error:', err);
+      setError('Bağlantı hatası');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Form submit
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    handleSearch();
+  };
+
+  // Popüler arama tıklama
+  const handlePopularSearch = (term) => {
+    setSearchForm(prev => ({ ...prev, query: term }));
+    setSearchQuery(term);
+    handleSearch();
+  };
+
+  // Tarih filtresi uygula
+  const applyDateFilter = (days) => {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    setSearchForm(prev => ({
+      ...prev,
+      date_from: startDate.toISOString(),
+      date_to: endDate.toISOString()
+    }));
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Başlık ve Arama Formu */}
+      <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
+        <h1 className="text-3xl font-bold mb-6 bg-gradient-to-r from-blue-400 to-purple-600 bg-clip-text text-transparent">
+          🔍 Forum Arama
+        </h1>
+
+        <form onSubmit={handleFormSubmit} className="space-y-4">
+          {/* Ana arama çubuğu */}
+          <div className="relative">
+            <input
+              type="text"
+              value={searchForm.query}
+              onChange={(e) => setSearchForm(prev => ({ ...prev, query: e.target.value }))}
+              placeholder="Konular, kullanıcılar veya oyunlarda arama yapın..."
+              className="w-full bg-gray-700 border border-gray-600 rounded-xl py-4 px-4 pl-12 pr-32 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-300"
+            />
+            <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl">
+              🔍
+            </div>
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex space-x-2">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                className="bg-gray-600 hover:bg-gray-500 text-white px-3 py-2 rounded-lg transition-colors text-sm"
+                title="Gelişmiş Filtreler"
+              >
+                ⚙️ Filtre
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+              >
+                {loading ? '🔄' : '🔍'}
+              </button>
+            </div>
+          </div>
+
+          {/* Gelişmiş filtreler */}
+          {showAdvancedFilters && (
+            <div className="bg-gray-700/50 rounded-xl p-4 space-y-4">
+              <h3 className="text-lg font-semibold text-white mb-3">Gelişmiş Filtreler</h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Oyun filtresi */}
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">Oyun</label>
+                  <select
+                    value={searchForm.game_id}
+                    onChange={(e) => setSearchForm(prev => ({ ...prev, game_id: e.target.value }))}
+                    className="w-full bg-gray-600 border border-gray-500 rounded-lg py-2 px-3 text-white"
+                  >
+                    <option value="">Tüm Oyunlar</option>
+                    {filterOptions.games?.map(game => (
+                      <option key={game.game_id} value={game.game_id}>{game.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Kategori filtresi */}
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">Kategori</label>
+                  <select
+                    value={searchForm.subtopic}
+                    onChange={(e) => setSearchForm(prev => ({ ...prev, subtopic: e.target.value }))}
+                    className="w-full bg-gray-600 border border-gray-500 rounded-lg py-2 px-3 text-white"
+                  >
+                    <option value="">Tüm Kategoriler</option>
+                    {filterOptions.subtopics?.map(subtopic => (
+                      <option key={subtopic} value={subtopic}>{subtopic}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* İçerik türü */}
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">İçerik Türü</label>
+                  <select
+                    value={searchForm.content_type}
+                    onChange={(e) => setSearchForm(prev => ({ ...prev, content_type: e.target.value }))}
+                    className="w-full bg-gray-600 border border-gray-500 rounded-lg py-2 px-3 text-white"
+                  >
+                    <option value="all">Tümü</option>
+                    <option value="topics">Sadece Konular</option>
+                    <option value="users">Sadece Kullanıcılar</option>
+                  </select>
+                </div>
+
+                {/* Sıralama */}
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">Sıralama</label>
+                  <select
+                    value={searchForm.sort_by}
+                    onChange={(e) => setSearchForm(prev => ({ ...prev, sort_by: e.target.value }))}
+                    className="w-full bg-gray-600 border border-gray-500 rounded-lg py-2 px-3 text-white"
+                  >
+                    <option value="relevance">Alakalılık</option>
+                    <option value="date">En Yeni</option>
+                    <option value="popularity">Popülerlik</option>
+                  </select>
+                </div>
+
+                {/* Yazar filtresi */}
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">Yazar</label>
+                  <input
+                    type="text"
+                    value={searchForm.author}
+                    onChange={(e) => setSearchForm(prev => ({ ...prev, author: e.target.value }))}
+                    placeholder="Kullanıcı adı..."
+                    className="w-full bg-gray-600 border border-gray-500 rounded-lg py-2 px-3 text-white placeholder-gray-400"
+                  />
+                </div>
+              </div>
+
+              {/* Hızlı tarih filtreleri */}
+              <div className="flex flex-wrap gap-2 pt-2">
+                <span className="text-sm text-gray-300">Hızlı Tarih:</span>
+                {[
+                  { label: 'Son 24 saat', days: 1 },
+                  { label: 'Son hafta', days: 7 },
+                  { label: 'Son ay', days: 30 },
+                  { label: 'Son 3 ay', days: 90 }
+                ].map(filter => (
+                  <button
+                    key={filter.days}
+                    type="button"
+                    onClick={() => applyDateFilter(filter.days)}
+                    className="bg-gray-600 hover:bg-gray-500 text-white px-3 py-1 rounded-lg text-sm transition-colors"
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSearchForm(prev => ({ ...prev, date_from: '', date_to: '' }))}
+                  className="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded-lg text-sm transition-colors"
+                >
+                  Temizle
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+
+        {error && (
+          <div className="mt-4 bg-red-900/50 border border-red-500 rounded-lg p-4 text-red-200">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Popüler Aramalar - Arama yapılmamışsa göster */}
+      {!searchResults.total_count && !loading && (
+        <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
+          <h2 className="text-xl font-bold mb-4 text-white">🔥 Popüler Aramalar</h2>
+          
+          {/* Popüler konular */}
+          {popularSearches.popular_topics?.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold mb-3 text-gray-300">Popüler Konular</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {popularSearches.popular_topics.map((topic, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handlePopularSearch(topic.title)}
+                    className="text-left bg-gray-700 hover:bg-gray-600 p-3 rounded-lg transition-colors"
+                  >
+                    <div className="text-white font-medium">{topic.title}</div>
+                    <div className="text-sm text-gray-400">{topic.reply_count} yanıt</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Popüler oyunlar */}
+          {popularSearches.popular_games?.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold mb-3 text-gray-300">Popüler Oyunlar</h3>
+              <div className="flex flex-wrap gap-2">
+                {popularSearches.popular_games.map((game, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handlePopularSearch(game.term)}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2"
+                  >
+                    <span>🎮</span>
+                    <span>{game.term}</span>
+                    <span className="text-xs bg-blue-800 px-2 py-1 rounded">{game.count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Popüler kategoriler */}
+          {popularSearches.popular_categories?.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3 text-gray-300">Popüler Kategoriler</h3>
+              <div className="flex flex-wrap gap-2">
+                {popularSearches.popular_categories.map((category, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handlePopularSearch(category.term)}
+                    className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2"
+                  >
+                    <span>📁</span>
+                    <span>{category.term}</span>
+                    <span className="text-xs bg-purple-800 px-2 py-1 rounded">{category.count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Arama Sonuçları */}
+      {loading && (
+        <div className="text-center py-12">
+          <div className="animate-spin w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-gray-300">Arama yapılıyor...</p>
+        </div>
+      )}
+
+      {!loading && searchResults.total_count > 0 && (
+        <div className="space-y-6">
+          {/* Arama özeti */}
+          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+            <div className="flex items-center justify-between">
+              <div className="text-white">
+                <span className="font-semibold">{searchResults.total_count}</span> sonuç bulundu
+                {searchForm.query && (
+                  <>
+                    {' '}"<span className="text-blue-400">{searchForm.query}</span>" için
+                  </>
+                )}
+              </div>
+              <div className="text-sm text-gray-400">
+                Arama süresi: {searchResults.search_time ? 
+                  `${((new Date() - new Date(searchResults.search_time)) / 1000).toFixed(2)}s` : 
+                  'Bilinmiyor'
+                }
+              </div>
+            </div>
+          </div>
+
+          {/* Konu sonuçları */}
+          {searchResults.topics?.length > 0 && (
+            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
+              <h2 className="text-xl font-bold mb-4 text-white flex items-center space-x-2">
+                <span>📝</span>
+                <span>Konular ({searchResults.topics.length})</span>
+              </h2>
+              
+              <div className="space-y-4">
+                {searchResults.topics.map((topic) => (
+                  <div key={topic.topic_id} className="bg-gray-700 rounded-xl p-4 hover:bg-gray-600 transition-colors">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <span className="px-2 py-1 bg-blue-600 rounded text-xs font-medium">
+                            {topic.game_name}
+                          </span>
+                          <span className="px-2 py-1 bg-purple-600 rounded text-xs font-medium">
+                            {topic.subtopic}
+                          </span>
+                          {topic.sub_subtopic && (
+                            <span className="px-2 py-1 bg-green-600 rounded text-xs font-medium">
+                              {topic.sub_subtopic}
+                            </span>
+                          )}
+                        </div>
+                        
+                        <h3 className="text-lg font-semibold text-white mb-2">
+                          <div dangerouslySetInnerHTML={{ __html: topic.title_highlighted || topic.title }} />
+                        </h3>
+                        
+                        <div className="text-gray-300 mb-2">
+                          <div dangerouslySetInnerHTML={{ __html: topic.content_snippet || topic.content.slice(0, 200) + '...' }} />
+                        </div>
+                        
+                        <div className="flex items-center space-x-4 text-sm text-gray-400">
+                          <span>👤 {topic.author}</span>
+                          <span>📅 {new Date(topic.created_at).toLocaleDateString('tr-TR')}</span>
+                          <span>💬 {topic.reply_count || 0} yanıt</span>
+                        </div>
+                      </div>
+                      
+                      {topic.image && (
+                        <div className="ml-4 flex-shrink-0">
+                          <img 
+                            src={topic.image} 
+                            alt="Topic" 
+                            className="w-16 h-16 object-cover rounded-lg"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Kullanıcı sonuçları */}
+          {searchResults.users?.length > 0 && (
+            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
+              <h2 className="text-xl font-bold mb-4 text-white flex items-center space-x-2">
+                <span>👥</span>
+                <span>Kullanıcılar ({searchResults.users.length})</span>
+              </h2>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {searchResults.users.map((user) => (
+                  <div key={user.user_id} className="bg-gray-700 rounded-xl p-4 hover:bg-gray-600 transition-colors">
+                    <div className="flex items-center space-x-3 mb-3">
+                      <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
+                        <span className="text-white font-bold">
+                          {user.username[0].toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-white">
+                          <div dangerouslySetInnerHTML={{ __html: user.username_highlighted || user.username }} />
+                        </h3>
+                        <p className="text-sm text-gray-400">
+                          Üyelik: {new Date(user.created_at).toLocaleDateString('tr-TR')}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-between text-sm text-gray-400">
+                      <span>📝 {user.topic_count || 0} konu</span>
+                      <span>💬 {user.reply_count || 0} yanıt</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sonuç bulunamadı */}
+      {!loading && searchForm.query && searchResults.total_count === 0 && (
+        <div className="bg-gray-800 rounded-2xl p-8 text-center border border-gray-700">
+          <div className="text-6xl mb-4">🔍</div>
+          <h2 className="text-2xl font-bold mb-2 text-white">Sonuç Bulunamadı</h2>
+          <p className="text-gray-400 mb-6">
+            "<span className="text-blue-400">{searchForm.query}</span>" için arama sonucu bulunamadı.
+          </p>
+          <div className="text-sm text-gray-400 space-y-1">
+            <p>• Farklı anahtar kelimeler deneyin</p>
+            <p>• Daha az spesifik terimler kullanın</p>
+            <p>• Yazım hatalarını kontrol edin</p>
+            <p>• Filtreleri kaldırmayı deneyin</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default App;
