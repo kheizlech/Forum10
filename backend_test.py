@@ -3901,6 +3901,13 @@ def run_all_tests():
         
         test_popular_forums_management()
         
+        # NEW SEARCH AND FILTERING SYSTEM TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: NEW SEARCH AND FILTERING SYSTEM TESTING")
+        print("🎯" * 40)
+        
+        test_search_and_filtering_system()
+        
         print("\n" + "=" * 80)
         print("🎯 BACKEND TESTING COMPLETED!")
         print(f"Test completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
