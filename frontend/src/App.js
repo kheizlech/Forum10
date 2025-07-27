@@ -2747,6 +2747,7 @@ const PopularCategoriesManagement = ({ token }) => {
         game_id: selectedGame,
         category: selectedCategory,
         sub_category: selectedSubCategory || null,
+        category_type: selectedSubCategory ? "sub_subtopic" : "subtopic",
         display_order: popularCategories.length + 1
       };
 
