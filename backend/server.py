@@ -1769,6 +1769,12 @@ async def get_site_settings():
             default_settings = {
                 "homepage_title": "Oyun Forumu'na Hoş Geldiniz",
                 "homepage_description": "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!",
+                "title_size": "text-5xl",
+                "title_color": "from-blue-400 to-purple-500",
+                "title_position": "text-center",
+                "description_size": "text-xl",
+                "description_color": "text-gray-300",
+                "description_position": "text-center",
                 "updated_at": datetime.utcnow()
             }
             settings_collection.insert_one(default_settings)
@@ -1776,7 +1782,13 @@ async def get_site_settings():
         
         return {
             "homepage_title": settings.get("homepage_title", "Oyun Forumu'na Hoş Geldiniz"),
-            "homepage_description": settings.get("homepage_description", "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!")
+            "homepage_description": settings.get("homepage_description", "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!"),
+            "title_size": settings.get("title_size", "text-5xl"),
+            "title_color": settings.get("title_color", "from-blue-400 to-purple-500"),
+            "title_position": settings.get("title_position", "text-center"),
+            "description_size": settings.get("description_size", "text-xl"),
+            "description_color": settings.get("description_color", "text-gray-300"),
+            "description_position": settings.get("description_position", "text-center")
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Site ayarları alınamadı: {str(e)}")
