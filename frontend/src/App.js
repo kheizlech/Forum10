@@ -2607,6 +2607,114 @@ const SiteSettingsManagement = ({ token }) => {
             />
           </div>
 
+          {/* Başlık Stili */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-3 text-gray-300">
+                Başlık Boyutu
+              </label>
+              <select
+                value={settings.title_size}
+                onChange={(e) => setSettings({ ...settings, title_size: e.target.value })}
+                className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+              >
+                <option value="text-2xl">Küçük</option>
+                <option value="text-3xl">Orta</option>
+                <option value="text-4xl">Büyük</option>
+                <option value="text-5xl">Çok Büyük</option>
+                <option value="text-6xl">Ekstra Büyük</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-3 text-gray-300">
+                Başlık Rengi
+              </label>
+              <select
+                value={settings.title_color}
+                onChange={(e) => setSettings({ ...settings, title_color: e.target.value })}
+                className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+              >
+                <option value="from-blue-400 to-purple-500">Mavi → Mor</option>
+                <option value="from-red-400 to-orange-500">Kırmızı → Turuncu</option>
+                <option value="from-green-400 to-blue-500">Yeşil → Mavi</option>
+                <option value="from-purple-400 to-pink-500">Mor → Pembe</option>
+                <option value="from-yellow-400 to-red-500">Sarı → Kırmızı</option>
+                <option value="text-white">Beyaz</option>
+                <option value="text-gray-300">Gri</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-3 text-gray-300">
+                Başlık Pozisyonu
+              </label>
+              <select
+                value={settings.title_position}
+                onChange={(e) => setSettings({ ...settings, title_position: e.target.value })}
+                className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+              >
+                <option value="text-left">Sol</option>
+                <option value="text-center">Orta</option>
+                <option value="text-right">Sağ</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Açıklama Stili */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-3 text-gray-300">
+                Açıklama Boyutu
+              </label>
+              <select
+                value={settings.description_size}
+                onChange={(e) => setSettings({ ...settings, description_size: e.target.value })}
+                className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+              >
+                <option value="text-sm">Küçük</option>
+                <option value="text-base">Normal</option>
+                <option value="text-lg">Büyük</option>
+                <option value="text-xl">Çok Büyük</option>
+                <option value="text-2xl">Ekstra Büyük</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-3 text-gray-300">
+                Açıklama Rengi
+              </label>
+              <select
+                value={settings.description_color}
+                onChange={(e) => setSettings({ ...settings, description_color: e.target.value })}
+                className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+              >
+                <option value="text-gray-300">Gri</option>
+                <option value="text-white">Beyaz</option>
+                <option value="text-blue-400">Mavi</option>
+                <option value="text-green-400">Yeşil</option>
+                <option value="text-purple-400">Mor</option>
+                <option value="text-red-400">Kırmızı</option>
+                <option value="text-yellow-400">Sarı</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-3 text-gray-300">
+                Açıklama Pozisyonu
+              </label>
+              <select
+                value={settings.description_position}
+                onChange={(e) => setSettings({ ...settings, description_position: e.target.value })}
+                className="w-full bg-gray-700 text-white rounded-lg px-4 py-3 border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors"
+              >
+                <option value="text-left">Sol</option>
+                <option value="text-center">Orta</option>
+                <option value="text-right">Sağ</option>
+              </select>
+            </div>
+          </div>
+
           {/* Önizleme */}
           <div className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
             <h4 className="text-sm font-medium mb-3 text-gray-300">Önizleme:</h4>
