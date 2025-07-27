@@ -1817,12 +1817,49 @@ async def update_site_settings(
 # Popüler Kategoriler API - Anasayfa için
 @app.get("/api/popular-categories")
 async def get_popular_categories():
-    """En popüler 10 kategoriyi getir (konu sayısına göre)"""
+    """Admin tarafından seçili popüler kategorileri getir, yoksa otomatik hesapla"""
     try:
-        # Tüm oyunları ve kategorilerini getir
-        games = list(games_collection.find({}, {"_id": 0}))
+        # Önce admin tarafından seçili kategorileri kontrol et
+        admin_categories = list(popular_categories_config_collection.find({}, {"_id": 0}).sort("display_order", 1))
         
-        # Kategori popülerliğini hesapla
+        if admin_categories:
+            # Admin seçili kategoriler varsa, bunları kullan
+            result_categories = []
+            for admin_cat in admin_categories:
+                # Güncel konu sayısını hesapla
+                topic_count = topics_collection.count_documents({
+                    "game_id": admin_cat["game_id"],
+                    "subtopic": admin_cat["category"],
+                    **({"sub_subtopic": admin_cat["sub_category"]} if admin_cat.get("sub_category") else {})
+                })
+                
+                # Oyun bilgilerini getir
+                game = games_collection.find_one({"game_id": admin_cat["game_id"]}, {"_id": 0})
+                if game:
+                    category_data = {
+                        "game_id": admin_cat["game_id"],
+                        "game_name": game["name"],
+                        "game_image": game.get("image"),
+                        "category": admin_cat["category"],
+                        "category_type": admin_cat["category_type"],
+                        "topic_count": topic_count,
+                        "display_name": admin_cat["display_name"]
+                    }
+                    
+                    if admin_cat.get("sub_category"):
+                        category_data["sub_category"] = admin_cat["sub_category"]
+                    
+                    result_categories.append(category_data)
+            
+            return {
+                "popular_categories": result_categories,
+                "total_categories": len(result_categories),
+                "last_updated": datetime.utcnow().isoformat(),
+                "admin_managed": True
+            }
+        
+        # Admin seçili kategori yoksa otomatik hesapla (fallback)
+        games = list(games_collection.find({}, {"_id": 0}))
         category_stats = []
         
         for game in games:
@@ -1877,11 +1914,314 @@ async def get_popular_categories():
         return {
             "popular_categories": popular_categories,
             "total_categories": len(category_stats),
-            "last_updated": datetime.utcnow().isoformat()
+            "last_updated": datetime.utcnow().isoformat(),
+            "admin_managed": False
         }
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Popüler kategoriler alınırken hata: {str(e)}")
+
+# Admin Popüler Kategoriler Yönetimi API'leri
+@app.get("/api/admin/popular-categories")
+async def get_admin_popular_categories(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Admin tarafından seçili popüler kategorileri getir"""
+    try:
+        # Token doğrulama
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("user_id")
+        
+        # Kullanıcı bilgilerini getir
+        user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
+        if not user or user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+        
+        # Admin seçili kategorileri getir
+        admin_categories = list(popular_categories_config_collection.find({}, {"_id": 0}).sort("display_order", 1))
+        
+        # Kategori detaylarını zenginleştir
+        result_categories = []
+        for admin_cat in admin_categories:
+            # Güncel konu sayısını hesapla
+            topic_count = topics_collection.count_documents({
+                "game_id": admin_cat["game_id"],
+                "subtopic": admin_cat["category"],
+                **({"sub_subtopic": admin_cat["sub_category"]} if admin_cat.get("sub_category") else {})
+            })
+            
+            # Oyun bilgilerini getir
+            game = games_collection.find_one({"game_id": admin_cat["game_id"]}, {"_id": 0})
+            if game:
+                category_data = {
+                    "id": admin_cat["id"],
+                    "game_id": admin_cat["game_id"],
+                    "game_name": game["name"],
+                    "game_image": game.get("image"),
+                    "category": admin_cat["category"],
+                    "category_type": admin_cat["category_type"],
+                    "topic_count": topic_count,
+                    "display_name": admin_cat["display_name"],
+                    "display_order": admin_cat["display_order"],
+                    "created_at": admin_cat["created_at"]
+                }
+                
+                if admin_cat.get("sub_category"):
+                    category_data["sub_category"] = admin_cat["sub_category"]
+                
+                result_categories.append(category_data)
+        
+        return {
+            "popular_categories": result_categories,
+            "total_count": len(result_categories),
+            "last_updated": datetime.utcnow().isoformat()
+        }
+        
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token süresi dolmuş")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Geçersiz token")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Admin popüler kategoriler alınırken hata: {str(e)}")
+
+@app.post("/api/admin/popular-categories")
+async def add_popular_category(
+    category_data: PopularCategoryAdd,
+    credentials: HTTPAuthorizationCredentials = Depends(security)
+):
+    """Admin popüler kategori listesine yeni kategori ekler"""
+    try:
+        # Token doğrulama
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("user_id")
+        
+        # Kullanıcı bilgilerini getir
+        user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
+        if not user or user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+        
+        # Oyun var mı kontrol et
+        game = games_collection.find_one({"game_id": category_data.game_id}, {"_id": 0})
+        if not game:
+            raise HTTPException(status_code=404, detail="Oyun bulunamadı")
+        
+        # Kategori var mı kontrol et
+        if category_data.category_type == "subtopic":
+            if category_data.category not in game.get("subtopics", []):
+                raise HTTPException(status_code=400, detail="Bu kategori oyunda bulunmuyor")
+        elif category_data.category_type == "sub_subtopic":
+            if not category_data.sub_category:
+                raise HTTPException(status_code=400, detail="Alt kategori tipinde sub_category gereklidir")
+            sub_subtopics = game.get("sub_subtopics", {}).get(category_data.category, [])
+            if category_data.sub_category not in sub_subtopics:
+                raise HTTPException(status_code=400, detail="Bu alt kategori oyunda bulunmuyor")
+        
+        # Aynı kategori zaten ekli mi kontrol et
+        existing_category = popular_categories_config_collection.find_one({
+            "game_id": category_data.game_id,
+            "category": category_data.category,
+            "sub_category": category_data.sub_category
+        })
+        
+        if existing_category:
+            raise HTTPException(status_code=400, detail="Bu kategori zaten popüler kategoriler listesinde")
+        
+        # Yeni display_order belirle
+        max_order = popular_categories_config_collection.find_one(
+            {}, 
+            {"display_order": 1}, 
+            sort=[("display_order", -1)]
+        )
+        next_order = (max_order.get("display_order", 0) + 1) if max_order else 1
+        
+        # Display name oluştur
+        display_name = f"{game['name']} - {category_data.category}"
+        if category_data.sub_category:
+            display_name += f" - {category_data.sub_category}"
+        
+        # Yeni kategori ekle
+        new_category = {
+            "id": str(uuid.uuid4()),
+            "game_id": category_data.game_id,
+            "category": category_data.category,
+            "sub_category": category_data.sub_category,
+            "category_type": category_data.category_type,
+            "display_name": display_name,
+            "display_order": next_order,
+            "created_at": datetime.utcnow().isoformat()
+        }
+        
+        popular_categories_config_collection.insert_one(new_category)
+        
+        return {
+            "message": "Popüler kategori başarıyla eklendi",
+            "category": new_category
+        }
+        
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token süresi dolmuş")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Geçersiz token")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popüler kategori eklenirken hata: {str(e)}")
+
+@app.delete("/api/admin/popular-categories/{category_id}")
+async def delete_popular_category(
+    category_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security)
+):
+    """Admin popüler kategori listesinden kategori siler"""
+    try:
+        # Token doğrulama
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("user_id")
+        
+        # Kullanıcı bilgilerini getir
+        user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
+        if not user or user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+        
+        # Kategori var mı kontrol et
+        category = popular_categories_config_collection.find_one({"id": category_id})
+        if not category:
+            raise HTTPException(status_code=404, detail="Popüler kategori bulunamadı")
+        
+        # Kategoriyi sil
+        popular_categories_config_collection.delete_one({"id": category_id})
+        
+        return {
+            "message": "Popüler kategori başarıyla silindi"
+        }
+        
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token süresi dolmuş")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Geçersiz token")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popüler kategori silinirken hata: {str(e)}")
+
+@app.put("/api/admin/popular-categories/order")
+async def update_popular_categories_order(
+    order_data: PopularCategoryOrderUpdate,
+    credentials: HTTPAuthorizationCredentials = Depends(security)
+):
+    """Admin popüler kategoriler sıralamasını günceller"""
+    try:
+        # Token doğrulama
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("user_id")
+        
+        # Kullanıcı bilgilerini getir
+        user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
+        if not user or user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+        
+        # Kategori sıralamasını güncelle
+        for category_order in order_data.category_orders:
+            popular_categories_config_collection.update_one(
+                {"id": category_order["id"]},
+                {"$set": {"display_order": category_order["order"]}}
+            )
+        
+        return {
+            "message": "Popüler kategoriler sıralaması başarıyla güncellendi"
+        }
+        
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token süresi dolmuş")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Geçersiz token")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popüler kategoriler sıralaması güncellenirken hata: {str(e)}")
+
+# Tüm mevcut kategorileri getir (admin popüler kategori ekleme için)
+@app.get("/api/admin/available-categories")
+async def get_available_categories(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Admin için eklenebilir kategorileri getir"""
+    try:
+        # Token doğrulama
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("user_id")
+        
+        # Kullanıcı bilgilerini getir
+        user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
+        if not user or user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Bu işlem için admin yetkisi gereklidir")
+        
+        # Tüm oyunları getir
+        games = list(games_collection.find({}, {"_id": 0}))
+        
+        # Mevcut popüler kategorileri getir
+        existing_popular = list(popular_categories_config_collection.find({}, {"_id": 0}))
+        existing_keys = set()
+        for cat in existing_popular:
+            key = f"{cat['game_id']}:{cat['category']}"
+            if cat.get('sub_category'):
+                key += f":{cat['sub_category']}"
+            existing_keys.add(key)
+        
+        # Tüm mevcut kategorileri hesapla
+        all_categories = []
+        
+        for game in games:
+            game_id = game.get("game_id")
+            game_name = game.get("name")
+            game_image = game.get("image")
+            
+            # Ana kategoriler (subtopics)
+            subtopics = game.get("subtopics", [])
+            for subtopic in subtopics:
+                key = f"{game_id}:{subtopic}"
+                if key not in existing_keys:
+                    topic_count = topics_collection.count_documents({
+                        "game_id": game_id,
+                        "subtopic": subtopic
+                    })
+                    
+                    all_categories.append({
+                        "game_id": game_id,
+                        "game_name": game_name,
+                        "game_image": game_image,
+                        "category": subtopic,
+                        "category_type": "subtopic",
+                        "topic_count": topic_count,
+                        "display_name": f"{game_name} - {subtopic}"
+                    })
+                
+                # Alt kategoriler (sub-subtopics)
+                sub_subtopics = game.get("sub_subtopics", {}).get(subtopic, [])
+                for sub_subtopic in sub_subtopics:
+                    key = f"{game_id}:{subtopic}:{sub_subtopic}"
+                    if key not in existing_keys:
+                        topic_count = topics_collection.count_documents({
+                            "game_id": game_id,
+                            "subtopic": subtopic,
+                            "sub_subtopic": sub_subtopic
+                        })
+                        
+                        all_categories.append({
+                            "game_id": game_id,
+                            "game_name": game_name,
+                            "game_image": game_image,
+                            "category": subtopic,
+                            "sub_category": sub_subtopic,
+                            "category_type": "sub_subtopic",
+                            "topic_count": topic_count,
+                            "display_name": f"{game_name} - {subtopic} - {sub_subtopic}"
+                        })
+        
+        # Konu sayısına göre sırala
+        all_categories.sort(key=lambda x: x["topic_count"], reverse=True)
+        
+        return {
+            "available_categories": all_categories,
+            "total_count": len(all_categories)
+        }
+        
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token süresi dolmuş")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Geçersiz token")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Mevcut kategoriler alınırken hata: {str(e)}")
 
 # Initialize demo data on startup
 @app.on_event("startup")
