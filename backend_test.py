@@ -6183,9 +6183,9 @@ if __name__ == "__main__":
     # run_popular_categories_management_test_only()
     # run_user_complaint_test_only()
     
-    # Run the specific test for the user-reported issue
+    # Run the specific test for Site Settings functionality
     print("=" * 80)
-    print("🎯 POPULAR CATEGORIES MANAGEMENT SYSTEM - USER ISSUE TESTING")
+    print("🎯 SITE SETTINGS (SITE AYARLARI) FUNCTIONALITY TESTING")
     print("=" * 80)
     print(f"Test Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 80)
@@ -6193,11 +6193,11 @@ if __name__ == "__main__":
     # Initialize authentication
     test_user_authentication()
     
-    # Run the specific test for user-reported issue
-    test_popular_categories_management_system_user_issue()
+    # Run the specific test for Site Settings
+    test_site_settings_functionality()
     
     print(f"\n{'='*60}")
-    print("🎯 POPULAR CATEGORIES MANAGEMENT SYSTEM TESTING COMPLETED!")
+    print("🎯 SITE SETTINGS FUNCTIONALITY TESTING COMPLETED!")
     print(f"{'='*60}")
     print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 80)
