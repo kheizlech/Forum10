@@ -733,73 +733,164 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </section>
       )}
 
-      {/* Popüler Kategoriler Bölümü */}
-      <section className="max-w-6xl mx-auto">
-        <div className="text-center mb-8">
-          <h3 className="text-4xl font-bold mb-4 bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
-            Popüler Kategoriler
+      {/* YENİ MODERNİZE EDİLMİŞ POPÜLER KATEGORİLER */}
+      <section className="max-w-7xl mx-auto mt-12">
+        <div className="text-center mb-10">
+          <h3 className="text-5xl font-bold mb-6 bg-gradient-to-r from-cyan-400 via-purple-400 via-pink-400 to-orange-400 bg-clip-text text-transparent">
+            🔥 Popüler Kategoriler
           </h3>
-          <p className="text-xl text-gray-300">
-            En çok konuşulan kategori ve alt kategoriler
+          <p className="text-xl text-gray-300 max-w-2xl mx-auto">
+            En aktif tartışmaların yapıldığı kategori ve alt kategoriler
           </p>
+          <div className="w-24 h-1 bg-gradient-to-r from-purple-500 to-pink-500 mx-auto mt-4 rounded-full"></div>
         </div>
 
         {categoriesLoading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-gray-300">Popüler kategoriler yükleniyor...</p>
+          <div className="text-center py-16">
+            <div className="relative">
+              <div className="animate-spin w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full mx-auto mb-6"></div>
+              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full animate-pulse"></div>
+              </div>
+            </div>
+            <p className="text-xl text-gray-300 animate-pulse">Popüler kategoriler keşfediliyor...</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            {popularCategories.map((category, index) => (
-              <div
-                key={`${category.game_id}-${category.category}-${category.sub_category || ''}`}
-                className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-4 cursor-pointer transform transition-all duration-300 hover:scale-105 hover:shadow-lg border border-gray-700 hover:border-purple-500"
-                onClick={() => handleCategoryClick(category)}
-              >
-                <div className="flex items-start space-x-3">
-                  <div className="relative">
-                    <img
-                      src={category.game_image}
-                      alt={category.game_name}
-                      className="w-12 h-12 rounded-lg object-cover"
-                    />
-                    <div className="absolute -top-1 -right-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
-                      {index + 1}
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+            {popularCategories.map((category, index) => {
+              // Kategori türüne göre renk şemaları
+              const getColorScheme = (categoryName, type) => {
+                const schemes = {
+                  'Pazar Alanı': {
+                    gradient: 'from-emerald-400 via-green-500 to-teal-600',
+                    shadow: 'shadow-emerald-500/30',
+                    border: 'border-emerald-400/30',
+                    ring: 'ring-emerald-300/20',
+                    glow: 'hover:shadow-emerald-400/50'
+                  },
+                  'Karakter': {
+                    gradient: 'from-red-400 via-rose-500 to-pink-600',
+                    shadow: 'shadow-red-500/30',
+                    border: 'border-red-400/30',
+                    ring: 'ring-red-300/20',
+                    glow: 'hover:shadow-red-400/50'
+                  },
+                  'Serverlar': {
+                    gradient: 'from-blue-400 via-indigo-500 to-purple-600',
+                    shadow: 'shadow-blue-500/30',
+                    border: 'border-blue-400/30',
+                    ring: 'ring-blue-300/20',
+                    glow: 'hover:shadow-blue-400/50'
+                  },
+                  'Rehberler': {
+                    gradient: 'from-amber-400 via-orange-500 to-red-600',
+                    shadow: 'shadow-amber-500/30',
+                    border: 'border-amber-400/30',
+                    ring: 'ring-amber-300/20',
+                    glow: 'hover:shadow-amber-400/50'
+                  },
+                  'Duyurular': {
+                    gradient: 'from-violet-400 via-purple-500 to-indigo-600',
+                    shadow: 'shadow-violet-500/30',
+                    border: 'border-violet-400/30',
+                    ring: 'ring-violet-300/20',
+                    glow: 'hover:shadow-violet-400/50'
+                  }
+                };
+                return schemes[categoryName] || {
+                  gradient: 'from-gray-400 via-gray-500 to-gray-600',
+                  shadow: 'shadow-gray-500/30',
+                  border: 'border-gray-400/30',
+                  ring: 'ring-gray-300/20',
+                  glow: 'hover:shadow-gray-400/50'
+                };
+              };
+
+              const colorScheme = getColorScheme(category.category, category.category_type);
+              
+              return (
+                <div
+                  key={`${category.game_id}-${category.category}-${category.sub_category || ''}`}
+                  className={`group relative overflow-hidden bg-gradient-to-br from-gray-900/95 via-gray-800/95 to-gray-900/95 rounded-2xl p-6 cursor-pointer transform transition-all duration-500 hover:scale-105 hover:-translate-y-2 border ${colorScheme.border} ${colorScheme.shadow} hover:shadow-xl ${colorScheme.glow} backdrop-blur-sm ring-1 ${colorScheme.ring}`}
+                  onClick={() => handleCategoryClick(category)}
+                >
+                  {/* Arka plan efekti */}
+                  <div className={`absolute inset-0 bg-gradient-to-br ${colorScheme.gradient} opacity-5 group-hover:opacity-10 transition-opacity duration-500`}></div>
                   
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-purple-400 mb-1">
-                      {category.game_name}
+                  {/* Rank Badge */}
+                  <div className="absolute -top-2 -right-2 z-10">
+                    <div className={`w-10 h-10 bg-gradient-to-br ${colorScheme.gradient} rounded-full flex items-center justify-center text-white text-sm font-bold shadow-lg ring-2 ring-white/20`}>
+                      #{index + 1}
                     </div>
-                    <div className="font-semibold text-white text-sm leading-tight mb-1">
-                      {category.category}
-                      {category.sub_category && (
-                        <div className="text-xs text-gray-400 mt-1">
-                          {category.sub_category}
+                  </div>
+
+                  {/* Ana içerik */}
+                  <div className="relative z-10">
+                    <div className="flex items-start space-x-4 mb-4">
+                      <div className="relative group/image">
+                        <img
+                          src={category.game_image}
+                          alt={category.game_name}
+                          className="w-16 h-16 rounded-xl object-cover border-2 border-gray-600/50 group-hover:border-gray-500/70 transition-all duration-300 group/image:hover:scale-110"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent rounded-xl"></div>
+                      </div>
+                      
+                      <div className="flex-1 min-w-0">
+                        <div className={`text-sm font-bold bg-gradient-to-r ${colorScheme.gradient} bg-clip-text text-transparent mb-2`}>
+                          {category.game_name}
                         </div>
-                      )}
+                        <div className="font-bold text-white text-base leading-tight mb-2">
+                          {category.category}
+                        </div>
+                        {category.sub_category && (
+                          <div className="text-sm text-gray-300 bg-gray-700/50 px-2 py-1 rounded-lg inline-block">
+                            📂 {category.sub_category}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-1">
-                      <span className="text-xs text-gray-400">
-                        {category.topic_count} konu
-                      </span>
-                      <div className="w-1 h-1 bg-gray-500 rounded-full"></div>
-                      <span className="text-xs font-medium text-green-400">
-                        {category.category_type === 'subtopic' ? 'Ana' : 'Alt'}
-                      </span>
+
+                    {/* İstatistikler */}
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center space-x-3">
+                        <div className={`text-sm font-semibold bg-gradient-to-r ${colorScheme.gradient} bg-clip-text text-transparent`}>
+                          {category.topic_count} konu
+                        </div>
+                        <div className="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
+                        <div className={`text-xs font-bold px-2 py-1 rounded-full ${
+                          category.category_type === 'subtopic' 
+                            ? 'bg-blue-500/20 text-blue-300' 
+                            : 'bg-green-500/20 text-green-300'
+                        }`}>
+                          {category.category_type === 'subtopic' ? '⭐ Ana' : '🔸 Alt'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hover efekti - daha detaylı bilgi */}
+                    <div className="opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                      <div className={`text-sm bg-gradient-to-r ${colorScheme.gradient} text-white rounded-xl px-4 py-3 shadow-lg`}>
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold">🔥 {category.topic_count} aktif konu</span>
+                          <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
+                            Popüler #{index + 1}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-                
-                <div className="mt-3 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-                  <div className="text-xs text-gray-400 bg-gray-700 rounded-lg px-3 py-2">
-                    🔥 {category.topic_count} aktif konu
+
+                  {/* Dekoratif elementler */}
+                  <div className="absolute bottom-2 right-2 opacity-20 group-hover:opacity-40 transition-opacity duration-500">
+                    <div className={`w-6 h-6 bg-gradient-to-br ${colorScheme.gradient} rounded-full`}></div>
+                  </div>
+                  <div className="absolute top-4 left-4 opacity-10 group-hover:opacity-20 transition-opacity duration-500">
+                    <div className={`w-8 h-8 bg-gradient-to-br ${colorScheme.gradient} rounded-full`}></div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
