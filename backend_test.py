@@ -5979,6 +5979,203 @@ def run_popular_categories_management_test_only():
     print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 80)
 
+def test_site_settings_functionality():
+    """Test Site Settings (Site Ayarları) functionality in admin panel"""
+    print_test_header("Site Settings (Site Ayarları) Functionality")
+    
+    # Test 1: Admin login with admin/admin123 credentials
+    print("\n1. Testing Admin Login (admin/admin123)...")
+    login_response = make_request("POST", "/auth/login", ADMIN_CREDENTIALS)
+    test_admin_token = None
+    if login_response and login_response.status_code == 200:
+        login_data = login_response.json()
+        if "token" in login_data and login_data["user"]["role"] == "admin":
+            test_admin_token = login_data["token"]
+            print_result("Admin Login", True, f"Admin user: {login_data['user']['username']}")
+        else:
+            print_result("Admin Login", False, "Invalid admin response")
+            return
+    else:
+        status_code = login_response.status_code if login_response else "No response"
+        print_result("Admin Login", False, f"Status: {status_code}")
+        return
+    
+    # Test 2: Test GET /api/site-settings endpoint to retrieve current settings
+    print("\n2. Testing GET /api/site-settings - Retrieve Current Settings...")
+    response = make_request_with_method("GET", "/site-settings")
+    current_settings = None
+    if response and response.status_code == 200:
+        current_settings = response.json()
+        print_result("Get Site Settings", True, 
+                    f"Retrieved settings: {list(current_settings.keys())}")
+        
+        # Verify required fields
+        required_fields = ["homepage_title", "homepage_description"]
+        has_all_fields = all(field in current_settings for field in required_fields)
+        print_result("Site Settings Structure", has_all_fields, 
+                    f"Homepage title: '{current_settings.get('homepage_title', 'N/A')}'")
+        print_result("Site Settings Content", True, 
+                    f"Homepage description: '{current_settings.get('homepage_description', 'N/A')[:50]}...'")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Site Settings", False, f"Status: {status_code}")
+        return
+    
+    # Test 3: Test PUT /api/admin/site-settings endpoint to update settings
+    print("\n3. Testing PUT /api/admin/site-settings - Update Settings...")
+    new_settings = {
+        "homepage_title": "Yeni Oyun Forumu Başlığı - Test",
+        "homepage_description": "Bu test sırasında güncellenen yeni açıklama metni. Oyun forumunda en iyi deneyimi yaşayın!"
+    }
+    
+    response = make_request_with_method("PUT", "/admin/site-settings", new_settings, test_admin_token)
+    if response and response.status_code == 200:
+        update_result = response.json()
+        print_result("Update Site Settings", True, 
+                    f"Settings updated successfully")
+        
+        # Verify response structure
+        if "settings" in update_result:
+            returned_settings = update_result["settings"]
+            title_match = returned_settings.get("homepage_title") == new_settings["homepage_title"]
+            desc_match = returned_settings.get("homepage_description") == new_settings["homepage_description"]
+            print_result("Update Response Verification", title_match and desc_match, 
+                        f"Returned settings match input")
+        else:
+            print_result("Update Response Structure", False, "Missing settings in response")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Update Site Settings", False, f"Status: {status_code}")
+        return
+    
+    # Test 4: Verify the settings are updated correctly
+    print("\n4. Testing Settings Persistence - Verify Updates...")
+    response = make_request_with_method("GET", "/site-settings")
+    if response and response.status_code == 200:
+        updated_settings = response.json()
+        
+        # Check if our updates persisted
+        title_persisted = updated_settings.get("homepage_title") == new_settings["homepage_title"]
+        desc_persisted = updated_settings.get("homepage_description") == new_settings["homepage_description"]
+        
+        print_result("Settings Persistence", title_persisted and desc_persisted, 
+                    f"Updated settings correctly persisted in database")
+        
+        if title_persisted:
+            print_result("Title Update Verification", True, 
+                        f"Title: '{updated_settings.get('homepage_title')}'")
+        else:
+            print_result("Title Update Verification", False, 
+                        f"Expected: '{new_settings['homepage_title']}', Got: '{updated_settings.get('homepage_title')}'")
+        
+        if desc_persisted:
+            print_result("Description Update Verification", True, 
+                        f"Description updated correctly")
+        else:
+            print_result("Description Update Verification", False, 
+                        f"Description update failed")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Settings Persistence", False, f"Status: {status_code}")
+    
+    # Test 5: Test unauthorized access (non-admin user) to ensure proper security
+    print("\n5. Testing Unauthorized Access - Non-Admin User Security...")
+    if user_tokens.get("gamer1"):
+        # Try to update settings with regular user token
+        unauthorized_settings = {
+            "homepage_title": "Unauthorized Update Attempt",
+            "homepage_description": "This should be rejected"
+        }
+        
+        response = make_request_with_method("PUT", "/admin/site-settings", 
+                                           unauthorized_settings, user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Access Denial", True, 
+                        "Correctly denied non-admin access with 403 status")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Access Denial", False, 
+                        f"Expected 403, got: {status_code}")
+    else:
+        print_result("Non-Admin Access Test", False, "No regular user token available")
+    
+    # Test 6: Test with no authentication token
+    print("\n6. Testing No Authentication Token...")
+    no_auth_settings = {
+        "homepage_title": "No Auth Test",
+        "homepage_description": "This should also be rejected"
+    }
+    
+    response = make_request_with_method("PUT", "/admin/site-settings", no_auth_settings)
+    if response and response.status_code == 401:
+        print_result("No Auth Access Denial", True, 
+                    "Correctly denied access without authentication token")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("No Auth Access Denial", False, 
+                    f"Expected 401, got: {status_code}")
+    
+    # Test 7: Test partial updates
+    print("\n7. Testing Partial Settings Update...")
+    partial_settings = {
+        "homepage_title": "Kısmi Güncelleme Testi"
+        # Only updating title, not description
+    }
+    
+    response = make_request_with_method("PUT", "/admin/site-settings", partial_settings, test_admin_token)
+    if response and response.status_code == 200:
+        print_result("Partial Update", True, "Partial settings update accepted")
+        
+        # Verify partial update worked
+        response = make_request_with_method("GET", "/site-settings")
+        if response and response.status_code == 200:
+            final_settings = response.json()
+            title_updated = final_settings.get("homepage_title") == partial_settings["homepage_title"]
+            desc_preserved = final_settings.get("homepage_description") == new_settings["homepage_description"]
+            
+            print_result("Partial Update Verification", title_updated, 
+                        f"Title updated to: '{final_settings.get('homepage_title')}'")
+            print_result("Description Preservation", desc_preserved, 
+                        "Previous description preserved during partial update")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Partial Update", False, f"Status: {status_code}")
+    
+    # Test 8: Restore original settings (cleanup)
+    print("\n8. Testing Settings Restoration (Cleanup)...")
+    if current_settings:
+        restore_settings = {
+            "homepage_title": current_settings.get("homepage_title", "Oyun Forumu'na Hoş Geldiniz"),
+            "homepage_description": current_settings.get("homepage_description", "Favori oyunlarınız hakkında tartışın, arkadaşlar edinin ve deneyimlerinizi paylaşın!")
+        }
+        
+        response = make_request_with_method("PUT", "/admin/site-settings", restore_settings, test_admin_token)
+        if response and response.status_code == 200:
+            print_result("Settings Restoration", True, "Original settings restored successfully")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Settings Restoration", False, f"Status: {status_code}")
+
+def run_site_settings_test_only():
+    """Run only the site settings functionality test"""
+    print("=" * 80)
+    print("🎯 SITE SETTINGS (SITE AYARLARI) FUNCTIONALITY - FOCUSED TESTING")
+    print("=" * 80)
+    print(f"Test Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+    
+    # Initialize authentication
+    test_user_authentication()
+    
+    # Run the specific test
+    test_site_settings_functionality()
+    
+    print(f"\n{'='*60}")
+    print("🎯 SITE SETTINGS FUNCTIONALITY TESTING COMPLETED!")
+    print(f"{'='*60}")
+    print(f"Test Finished: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+
 if __name__ == "__main__":
     # run_all_tests()
     # run_popular_forums_test_only()
