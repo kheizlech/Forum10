@@ -545,6 +545,8 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         }
       } catch (error) {
         console.error('Oyunlar yüklenirken hata:', error);
+      } finally {
+        setLoading(false);
       }
     };
 
