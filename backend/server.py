@@ -107,6 +107,29 @@ class ConversationResponse(BaseModel):
     unread_count: int = 0
     online: bool = False
 
+# Popular Categories Models
+class PopularCategoryAdd(BaseModel):
+    game_id: str
+    category: str
+    sub_category: Optional[str] = None
+    category_type: str  # "subtopic" or "sub_subtopic"
+
+class PopularCategoryResponse(BaseModel):
+    id: str
+    game_id: str
+    game_name: str
+    game_image: Optional[str] = None
+    category: str
+    sub_category: Optional[str] = None
+    category_type: str
+    display_name: str
+    topic_count: int
+    display_order: int
+    created_at: str
+
+class PopularCategoryOrderUpdate(BaseModel):
+    category_orders: List[Dict[str, int]]  # List of {"id": str, "order": int}
+
 
 # WebSocket Connection Manager
 class ConnectionManager:
