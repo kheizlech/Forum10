@@ -1482,7 +1482,7 @@ async def get_admin_popular_forums(current_user: dict = Depends(verify_token)):
     
     try:
         # Mevcut popular forums ayarlarını al
-        popular_configs = list(popular_forums_collection.find({}, {"_id": 0}))
+        popular_configs = list(db.popular_forums.find({}, {"_id": 0}))
         
         # Oyunları ve kategorilerini al
         all_games = list(games_collection.find({}, {"_id": 0}).sort("grid_order", 1))
