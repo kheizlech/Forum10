@@ -1337,60 +1337,101 @@ const ForumPage = ({ selectedGame, selectedSubtopic, setSelectedSubtopic }) => {
           </div>
         </div>
 
-        {/* Alt Kategoriler Navbar */}
+        {/* YENİ MODERNİZE EDİLMİŞ ALT KATEGORİLER NAVBAR */}
         {selectedSubtopic && subSubtopics.length > 0 && (
-          <div className="border-t border-gray-700/50 bg-gray-900/30">
-            <div className="px-6 py-4">
-              <h3 className="text-md font-medium text-gray-400 mb-3 flex items-center space-x-2">
-                <span>📂</span>
-                <span>{selectedSubtopic} Alt Kategorileri:</span>
-              </h3>
+          <div className="border-t border-gradient-to-r border-gray-600/30 bg-gradient-to-r from-gray-900/60 via-gray-800/60 to-gray-900/60 backdrop-blur-sm">
+            <div className="px-8 py-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold bg-gradient-to-r from-cyan-300 to-purple-300 bg-clip-text text-transparent flex items-center space-x-3">
+                  <span className="text-xl">🎪</span>
+                  <span>{selectedSubtopic} Alt Kategorileri</span>
+                </h3>
+                <div className="text-xs text-gray-400 bg-gray-800/40 px-2 py-1 rounded-full border border-gray-600/20">
+                  {subSubtopics.length} kategori
+                </div>
+              </div>
               
-              <ul className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                 {/* Alt Kategori Tümü */}
-                <li>
-                  <button
-                    onClick={() => setSelectedSubSubtopic(null)}
-                    className={`px-3 py-2 text-sm rounded-lg transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
-                      !selectedSubSubtopic 
-                        ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/25' 
-                        : 'bg-gray-600/50 hover:bg-gray-500/50 text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    <span>📋</span>
-                    <span>Tümü</span>
-                  </button>
-                </li>
+                <button
+                  onClick={() => setSelectedSubSubtopic(null)}
+                  className={`group relative overflow-hidden rounded-xl transition-all duration-300 transform hover:scale-105 hover:-translate-y-1 ${
+                    !selectedSubSubtopic 
+                      ? 'bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-600 text-white shadow-lg shadow-indigo-500/40 ring-1 ring-indigo-400/50' 
+                      : 'bg-gradient-to-br from-gray-600/60 to-gray-700/60 hover:from-gray-500/60 hover:to-gray-600/60 text-gray-300 hover:text-white border border-gray-500/20 hover:border-gray-400/30'
+                  }`}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="relative px-3 py-3 flex flex-col items-center space-y-1">
+                    <div className="text-lg group-hover:scale-110 transition-transform duration-300">📋</div>
+                    <div className="font-medium text-xs text-center">Tümü</div>
+                  </div>
+                </button>
 
                 {/* Dinamik Alt Kategoriler */}
-                {subSubtopics.map((subSubtopic) => {
+                {subSubtopics.map((subSubtopic, index) => {
                   const subTopicCount = topics.filter(topic => 
                     topic.subtopic === selectedSubtopic && topic.sub_subtopic === subSubtopic
                   ).length;
                   const isActive = selectedSubSubtopic === subSubtopic;
                   
+                  // Alt kategori ikonları
+                  const getSubCategoryIcon = (subCategory) => {
+                    const iconMap = {
+                      // Pazar Alanı alt kategorileri
+                      'Silah Satışı': '⚔️', 'Zırh Satışı': '🛡️', 'Aksesuar Satışı': '💍',
+                      'Takas Köşesi': '🔄', 'Müzayede': '🏆',
+                      // Karakter alt kategorileri
+                      'Stat Rehberi': '📊', 'Class Karşılaştırma': '⚖️', 'Build Önerileri': '🏗️',
+                      'Level Rehberi': '📈', 'PvP Taktikleri': '🥊',
+                      // Serverlar alt kategorileri
+                      'Server Karşılaştırma': '🏟️', 'Etkinlikler': '🎉', 'Guild Reklamları': '🏰',
+                      'Server Haberleri': '📰', 'Transfer': '🚀',
+                      // Rehberler alt kategorileri
+                      'Başlangıç Rehberi': '🌱', 'Profesyonel Rehberler': '🎓', 'Boss Rehberi': '👹',
+                      'Quest Rehberi': '🗺️', 'Item Rehberi': '📦',
+                      // Duyurular alt kategorileri
+                      'Resmi Duyurular': '🏛️', 'Güncelleme Notları': '🔄', 'Etkinlik Duyuruları': '🎊',
+                      'Bakım Bildirimleri': '🔧', 'Topluluk': '👥'
+                    };
+                    return iconMap[subCategory] || '🔹';
+                  };
+                  
                   return (
-                    <li key={subSubtopic}>
-                      <button
-                        onClick={() => setSelectedSubSubtopic(subSubtopic)}
-                        className={`px-3 py-2 text-sm rounded-lg transition-all duration-200 transform hover:scale-105 flex items-center space-x-2 ${
-                          isActive
-                            ? 'bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg shadow-green-500/25'
-                            : 'bg-gray-600/50 hover:bg-gray-500/50 text-gray-300 hover:text-white'
-                        }`}
-                      >
-                        <span>🔹</span>
-                        <span>{subSubtopic}</span>
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          isActive ? 'bg-white/20' : 'bg-gray-500/50'
+                    <button
+                      key={subSubtopic}
+                      onClick={() => setSelectedSubSubtopic(subSubtopic)}
+                      className={`group relative overflow-hidden rounded-xl transition-all duration-300 transform hover:scale-105 hover:-translate-y-1 ${
+                        isActive
+                          ? 'bg-gradient-to-br from-emerald-500 via-green-600 to-teal-600 text-white shadow-lg shadow-emerald-500/40 ring-1 ring-emerald-400/50'
+                          : 'bg-gradient-to-br from-gray-600/60 to-gray-700/60 hover:from-gray-500/60 hover:to-gray-600/60 text-gray-300 hover:text-white border border-gray-500/20 hover:border-gray-400/30 hover:shadow-lg hover:shadow-emerald-400/20'
+                      }`}
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <div className="relative px-3 py-3 flex flex-col items-center space-y-1">
+                        <div className="text-lg group-hover:scale-110 transition-transform duration-300">
+                          {getSubCategoryIcon(subSubtopic)}
+                        </div>
+                        <div className="font-medium text-xs text-center leading-tight">
+                          {subSubtopic}
+                        </div>
+                        <div className={`text-xs px-1.5 py-0.5 rounded-full font-medium transition-all duration-300 ${
+                          isActive 
+                            ? 'bg-white/20 text-white' 
+                            : 'bg-gray-500/40 text-gray-400 group-hover:bg-gray-400/40 group-hover:text-gray-300'
                         }`}>
                           {subTopicCount}
-                        </span>
-                      </button>
-                    </li>
+                        </div>
+                      </div>
+                      
+                      {/* Dekoratif nokta */}
+                      <div className={`absolute top-1 right-1 w-2 h-2 rounded-full transition-all duration-300 ${
+                        isActive ? 'bg-white/30' : 'bg-gray-400/20 group-hover:bg-gray-300/30'
+                      }`}></div>
+                    </button>
                   );
                 })}
-              </ul>
+              </div>
             </div>
           </div>
         )}
