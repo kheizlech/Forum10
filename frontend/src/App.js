@@ -2728,11 +2728,15 @@ const PopularCategoriesManagement = ({ token }) => {
     
     try {
       const game = games.find(g => g.game_id === gameId);
-      if (game && game.subtopics && game.subtopics[category]) {
-        setGameSubCategories(game.subtopics[category] || []);
+      if (game && game.sub_subtopics && game.sub_subtopics[category]) {
+        setGameSubCategories(game.sub_subtopics[category] || []);
+      } else {
+        // Eğer sub-subtopics bulunamazsa boş array set et
+        setGameSubCategories([]);
       }
     } catch (error) {
       console.error('Alt kategoriler yüklenirken hata:', error);
+      setGameSubCategories([]);
     }
   };
 
