@@ -661,11 +661,11 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
 
   return (
     <div className="space-y-8">
-      <section className="text-center">
-        <h2 className="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+      <section className={siteSettings.title_position}>
+        <h2 className={`${siteSettings.title_size} font-bold mb-4 bg-gradient-to-r ${siteSettings.title_color} bg-clip-text text-transparent`}>
           {siteSettings.homepage_title}
         </h2>
-        <p className="text-xl text-gray-300 mb-8">
+        <p className={`${siteSettings.description_size} ${siteSettings.description_color} mb-8 ${siteSettings.description_position}`}>
           {siteSettings.homepage_description}
         </p>
         
