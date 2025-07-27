@@ -3020,7 +3020,7 @@ const PopularCategoriesManagement = ({ token }) => {
                   disabled={!selectedCategory}
                 >
                   <option value="">Alt kategori seçin (opsiyonel)...</option>
-                  {gameSubCategories.map((subCategory) => (
+                  {(gameSubCategories || []).map((subCategory) => (
                     <option key={subCategory} value={subCategory}>
                       {subCategory}
                     </option>
