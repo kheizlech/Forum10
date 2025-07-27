@@ -2703,6 +2703,9 @@ const PopularCategoriesManagement = ({ token }) => {
 
   // Seçili oyunun kategorilerini yükle
   const loadGameCategories = async (gameId) => {
+    console.log('loadGameCategories called with gameId:', gameId);
+    console.log('Available games:', games);
+    
     if (!gameId) {
       setGameCategories([]);
       setGameSubCategories([]);
@@ -2711,10 +2714,15 @@ const PopularCategoriesManagement = ({ token }) => {
     
     try {
       const game = games.find(g => g.game_id === gameId);
+      console.log('Found game:', game);
+      
       if (game && game.subtopics) {
+        console.log('Game subtopics:', game.subtopics);
         // subtopics bir array, Object.keys değil direk kullan
         setGameCategories(game.subtopics);
+        console.log('Set gameCategories to:', game.subtopics);
       } else {
+        console.log('No subtopics found, setting empty array');
         setGameCategories([]);
       }
     } catch (error) {
