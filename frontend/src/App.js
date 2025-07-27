@@ -772,52 +772,6 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         )}
       </section>
 
-      <section className="bg-gray-800 rounded-2xl p-8 max-w-4xl mx-auto">
-        <h3 className="text-3xl font-bold mb-6 text-center">Forum Özellikleri</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="flex items-start space-x-4">
-            <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
-              <span className="text-2xl">💬</span>
-            </div>
-            <div>
-              <h4 className="text-xl font-semibold mb-2">Konu Tartışmaları</h4>
-              <p className="text-gray-300">Her oyun için detaylı konu başlıkları ve alt kategoriler</p>
-            </div>
-          </div>
-          
-          <div className="flex items-start space-x-4">
-            <div className="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center">
-              <span className="text-2xl">🎒</span>
-            </div>
-            <div>
-              <h4 className="text-xl font-semibold mb-2">Envanter Sistemi</h4>
-              <p className="text-gray-300">Oyun itemlerinizi profilinizde sergileyin</p>
-            </div>
-          </div>
-          
-          <div className="flex items-start space-x-4">
-            <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center">
-              <span className="text-2xl">🏪</span>
-            </div>
-            <div>
-              <h4 className="text-xl font-semibold mb-2">Pazar Alanı</h4>
-              <p className="text-gray-300">Oyun itemlerini alın ve satın</p>
-            </div>
-          </div>
-          
-          <div className="flex items-start space-x-4">
-            <div className="w-12 h-12 bg-red-600 rounded-lg flex items-center justify-center">
-              <span className="text-2xl">🛡️</span>
-            </div>
-            <div>
-              <h4 className="text-xl font-semibold mb-2">Güvenli Üyelik</h4>
-              <p className="text-gray-300">Güvenli giriş ve profil yönetimi</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
 
       {/* Forum İstatistikleri - Popular Forums ile aynı koyu tema tasarımı */}
       <section className="max-w-7xl mx-auto mt-8">
