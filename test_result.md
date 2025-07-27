@@ -580,6 +580,18 @@ agent_communication:
         agent: "testing"
         comment: "✅ SEARCH AND FILTERING SYSTEM COMPREHENSIVE TESTING PASSED: (1) ✅ POST /api/search - Global Search: Working perfectly with proper structure (topics, users, total_count, search_time, query, filters), found topics with 'Efsanevi Kılıç' in title, supports all content types (2) ✅ User Search: Found admin user correctly with proper structure (username, topic_count, reply_count, username_highlighted) (3) ✅ Game-Specific Search: Filtering by game_id working correctly, found 2 Knight Online topics (4) ✅ Advanced Filtering: Complex filtering by game_id + subtopic + sub_subtopic working perfectly, found 1 filtered topic (5) ✅ Sorting Options: All 3 sorting types (relevance, date, popularity) working correctly with 5 results each (6) ✅ GET /api/search/suggestions: Auto-complete working with proper structure (text, type, game, icon), found suggestions for 'Ef' and 'Knight' (7) ✅ GET /api/search/popular: Popular search terms API working with all required fields (popular_topics, popular_games, popular_categories), proper structure verified (8) ✅ GET /api/search/filters: Filter options API working perfectly with all required fields (games, subtopics, authors, date_ranges, sort_options), found 5 games and all expected subtopics (9) ✅ Edge Cases: Special characters handled correctly, short query suggestions return empty as expected (10) ✅ Search Suggestions: Both edge cases and valid queries working correctly. Minor: Some network timeout issues in validation tests but core functionality verified working. The search and filtering system is production-ready and fully functional!"
 
+  - task: "Popular Categories on Homepage"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "YENI ÖZELLİK: Kullanıcı talebi üzerine anasayfaya 10 popüler kategori eklendi. Backend'de GET /api/popular-categories endpoint'i oluşturuldu. API tüm oyunlardaki subtopic ve sub-subtopic'leri konu sayısına göre analiz edip en popüler 10'unu döndürüyor. Frontend'de homepage'e modern gradient tasarımla kategoriler bölümü eklendi. Her kategori kartında oyun resmi, kategori adı, konu sayısı, kategori tipi bilgileri gösteriliyor. Kategoriler tıklanabilir ve ilgili oyun forumuna filtrelenmiş şekilde yönlendiriyor."
+
   - task: "Popular Categories API"
     implemented: true
     working: true
