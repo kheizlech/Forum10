@@ -701,6 +701,77 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
         </section>
       )}
 
+      {/* Popüler Kategoriler Bölümü */}
+      <section className="max-w-6xl mx-auto">
+        <div className="text-center mb-8">
+          <h3 className="text-4xl font-bold mb-4 bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+            Popüler Kategoriler
+          </h3>
+          <p className="text-xl text-gray-300">
+            En çok konuşulan kategori ve alt kategoriler
+          </p>
+        </div>
+
+        {categoriesLoading ? (
+          <div className="text-center py-12">
+            <div className="animate-spin w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+            <p className="text-gray-300">Popüler kategoriler yükleniyor...</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            {popularCategories.map((category, index) => (
+              <div
+                key={`${category.game_id}-${category.category}-${category.sub_category || ''}`}
+                className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-4 cursor-pointer transform transition-all duration-300 hover:scale-105 hover:shadow-lg border border-gray-700 hover:border-purple-500"
+                onClick={() => handleCategoryClick(category)}
+              >
+                <div className="flex items-start space-x-3">
+                  <div className="relative">
+                    <img
+                      src={category.game_image}
+                      alt={category.game_name}
+                      className="w-12 h-12 rounded-lg object-cover"
+                    />
+                    <div className="absolute -top-1 -right-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
+                      {index + 1}
+                    </div>
+                  </div>
+                  
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-purple-400 mb-1">
+                      {category.game_name}
+                    </div>
+                    <div className="font-semibold text-white text-sm leading-tight mb-1">
+                      {category.category}
+                      {category.sub_category && (
+                        <div className="text-xs text-gray-400 mt-1">
+                          {category.sub_category}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center space-x-1">
+                      <span className="text-xs text-gray-400">
+                        {category.topic_count} konu
+                      </span>
+                      <div className="w-1 h-1 bg-gray-500 rounded-full"></div>
+                      <span className="text-xs font-medium text-green-400">
+                        {category.category_type === 'subtopic' ? 'Ana' : 'Alt'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-3 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+                  <div className="text-xs text-gray-400 bg-gray-700 rounded-lg px-3 py-2">
+                    🔥 {category.topic_count} aktif konu
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="bg-gray-800 rounded-2xl p-8 max-w-4xl mx-auto">
         <h3 className="text-3xl font-bold mb-6 text-center">Forum Özellikleri</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
