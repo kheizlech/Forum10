@@ -2712,10 +2712,14 @@ const PopularCategoriesManagement = ({ token }) => {
     try {
       const game = games.find(g => g.game_id === gameId);
       if (game && game.subtopics) {
-        setGameCategories(Object.keys(game.subtopics));
+        // subtopics bir array, Object.keys değil direk kullan
+        setGameCategories(game.subtopics);
+      } else {
+        setGameCategories([]);
       }
     } catch (error) {
       console.error('Kategoriler yüklenirken hata:', error);
+      setGameCategories([]);
     }
   };
 
