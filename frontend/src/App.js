@@ -2117,7 +2117,6 @@ const AdminPage = () => {
           { key: 'topics', label: '📝 Konular', icon: '📝' },
           { key: 'categories', label: '📁 Kategoriler', icon: '📁' },
           { key: 'games', label: '🎮 Oyunlar', icon: '🎮' },
-          { key: 'popular', label: '🏆 Popular Forums', icon: '🏆' },
           { key: 'settings', label: '⚙️ Site Ayarları', icon: '⚙️' }
         ].map((tab) => (
           <button
