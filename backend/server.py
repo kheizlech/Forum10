@@ -1565,6 +1565,330 @@ async def reset_popular_forums(current_user: dict = Depends(verify_token)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Popular forums ayarları sıfırlanamadı: {str(e)}")
 
+# ============= SEARCH & FILTER SYSTEM API ENDPOINTS =============
+
+# Arama modeli
+class SearchRequest(BaseModel):
+    query: str
+    game_id: Optional[str] = None
+    subtopic: Optional[str] = None
+    sub_subtopic: Optional[str] = None
+    author: Optional[str] = None
+    date_from: Optional[str] = None
+    date_to: Optional[str] = None
+    content_type: Optional[str] = "all"  # all, topics, users
+    sort_by: Optional[str] = "relevance"  # relevance, date, popularity
+    page: Optional[int] = 1
+    limit: Optional[int] = 20
+
+# Global arama endpoint'i
+@app.post("/api/search")
+async def global_search(search_request: SearchRequest):
+    """Kapsamlı arama sistemi - konular, kullanıcılar ve içerikler"""
+    try:
+        query = search_request.query.strip()
+        if not query or len(query) < 2:
+            raise HTTPException(status_code=400, detail="Arama terimi en az 2 karakter olmalıdır")
+        
+        results = {
+            "topics": [],
+            "users": [],
+            "total_count": 0,
+            "search_time": datetime.utcnow().isoformat(),
+            "query": query,
+            "filters": {
+                "game_id": search_request.game_id,
+                "subtopic": search_request.subtopic,
+                "sub_subtopic": search_request.sub_subtopic,
+                "author": search_request.author,
+                "date_from": search_request.date_from,
+                "date_to": search_request.date_to
+            }
+        }
+        
+        # Konu araması
+        if search_request.content_type in ["all", "topics"]:
+            topic_query = {
+                "$or": [
+                    {"title": {"$regex": query, "$options": "i"}},
+                    {"content": {"$regex": query, "$options": "i"}},
+                    {"author": {"$regex": query, "$options": "i"}}
+                ]
+            }
+            
+            # Filtreleri uygula
+            if search_request.game_id:
+                topic_query["game_id"] = search_request.game_id
+            if search_request.subtopic:
+                topic_query["subtopic"] = search_request.subtopic
+            if search_request.sub_subtopic:
+                topic_query["sub_subtopic"] = search_request.sub_subtopic
+            if search_request.author:
+                topic_query["author"] = {"$regex": search_request.author, "$options": "i"}
+            
+            # Tarih filtresi
+            if search_request.date_from or search_request.date_to:
+                date_filter = {}
+                if search_request.date_from:
+                    date_filter["$gte"] = datetime.fromisoformat(search_request.date_from.replace('Z', '+00:00'))
+                if search_request.date_to:
+                    date_filter["$lte"] = datetime.fromisoformat(search_request.date_to.replace('Z', '+00:00'))
+                topic_query["created_at"] = date_filter
+            
+            # Sıralama
+            sort_options = {
+                "relevance": [("title", 1), ("created_at", -1)],  # Başlık eşleşmesi önce
+                "date": [("created_at", -1)],
+                "popularity": [("replies", -1), ("created_at", -1)]  # Yanıt sayısına göre
+            }
+            sort_field = sort_options.get(search_request.sort_by, sort_options["relevance"])
+            
+            # Sayfalama
+            skip = (search_request.page - 1) * search_request.limit
+            
+            topics = list(topics_collection.find(topic_query, {"_id": 0})
+                         .sort(sort_field)
+                         .skip(skip)
+                         .limit(search_request.limit))
+            
+            # Oyun bilgilerini ekle
+            for topic in topics:
+                game = games_collection.find_one({"game_id": topic["game_id"]}, {"_id": 0, "name": 1})
+                topic["game_name"] = game["name"] if game else "Bilinmeyen Oyun"
+                topic["reply_count"] = len(topic.get("replies", []))
+                
+                # Arama terimini vurgula
+                topic["title_highlighted"] = highlight_search_term(topic["title"], query)
+                topic["content_snippet"] = create_content_snippet(topic["content"], query)
+            
+            results["topics"] = topics
+        
+        # Kullanıcı araması
+        if search_request.content_type in ["all", "users"]:
+            user_query = {
+                "$or": [
+                    {"username": {"$regex": query, "$options": "i"}},
+                    {"email": {"$regex": query, "$options": "i"}}
+                ]
+            }
+            
+            users = list(users_collection.find(user_query, 
+                        {"_id": 0, "password": 0, "email": 0})
+                        .limit(search_request.limit))
+            
+            # Kullanıcı istatistikleri ekle
+            for user in users:
+                user_topics = topics_collection.count_documents({"author": user["username"]})
+                user_replies = topics_collection.count_documents({"replies.author": user["username"]})
+                user["topic_count"] = user_topics
+                user["reply_count"] = user_replies
+                user["username_highlighted"] = highlight_search_term(user["username"], query)
+            
+            results["users"] = users
+        
+        # Toplam sonuç sayısı
+        results["total_count"] = len(results["topics"]) + len(results["users"])
+        
+        return results
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Arama sırasında hata: {str(e)}")
+
+# Arama önerileri endpoint'i (Auto-complete)
+@app.get("/api/search/suggestions")
+async def get_search_suggestions(q: str = "", limit: int = 10):
+    """Arama önerileri - otomatik tamamlama"""
+    try:
+        if not q or len(q) < 2:
+            return {"suggestions": []}
+        
+        suggestions = []
+        
+        # Konu başlıklarından öneriler
+        topic_suggestions = list(topics_collection.find(
+            {"title": {"$regex": q, "$options": "i"}},
+            {"_id": 0, "title": 1, "game_id": 1}
+        ).limit(limit // 2))
+        
+        for topic in topic_suggestions:
+            game = games_collection.find_one({"game_id": topic["game_id"]}, {"_id": 0, "name": 1})
+            suggestions.append({
+                "text": topic["title"],
+                "type": "topic",
+                "game": game["name"] if game else "",
+                "icon": "📝"
+            })
+        
+        # Kullanıcı adlarından öneriler
+        user_suggestions = list(users_collection.find(
+            {"username": {"$regex": q, "$options": "i"}},
+            {"_id": 0, "username": 1}
+        ).limit(limit // 2))
+        
+        for user in user_suggestions:
+            suggestions.append({
+                "text": user["username"],
+                "type": "user",
+                "game": "",
+                "icon": "👤"
+            })
+        
+        # Oyun adlarından öneriler
+        game_suggestions = list(games_collection.find(
+            {"name": {"$regex": q, "$options": "i"}},
+            {"_id": 0, "name": 1}
+        ).limit(limit // 4))
+        
+        for game in game_suggestions:
+            suggestions.append({
+                "text": game["name"],
+                "type": "game",
+                "game": game["name"],
+                "icon": "🎮"
+            })
+        
+        return {"suggestions": suggestions[:limit]}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Öneriler alınırken hata: {str(e)}")
+
+# Popüler arama terimleri
+@app.get("/api/search/popular")
+async def get_popular_searches():
+    """Popüler arama terimleri"""
+    try:
+        # Popüler konular (en çok yanıtlanan)
+        popular_topics = list(topics_collection.aggregate([
+            {"$addFields": {"reply_count": {"$size": "$replies"}}},
+            {"$match": {"reply_count": {"$gt": 0}}},
+            {"$sort": {"reply_count": -1}},
+            {"$limit": 5},
+            {"$project": {"title": 1, "reply_count": 1, "game_id": 1, "_id": 0}}
+        ]))
+        
+        # Oyun bazlı popüler aramalar
+        game_searches = []
+        games = list(games_collection.find({}, {"_id": 0, "name": 1, "game_id": 1}).limit(5))
+        for game in games:
+            topic_count = topics_collection.count_documents({"game_id": game["game_id"]})
+            game_searches.append({
+                "term": game["name"],
+                "count": topic_count,
+                "type": "game"
+            })
+        
+        # Kategori bazlı popüler aramalar
+        category_searches = [
+            {"term": "Pazar Alanı", "type": "category", "count": topics_collection.count_documents({"subtopic": "Pazar Alanı"})},
+            {"term": "Karakter", "type": "category", "count": topics_collection.count_documents({"subtopic": "Karakter"})},
+            {"term": "Rehberler", "type": "category", "count": topics_collection.count_documents({"subtopic": "Rehberler"})},
+        ]
+        
+        return {
+            "popular_topics": popular_topics,
+            "popular_games": game_searches,
+            "popular_categories": sorted(category_searches, key=lambda x: x["count"], reverse=True)
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Popüler aramalar alınırken hata: {str(e)}")
+
+# Gelişmiş filtre seçenekleri
+@app.get("/api/search/filters")
+async def get_filter_options():
+    """Arama filtreleri için kullanılabilir seçenekler"""
+    try:
+        # Oyunlar
+        games = list(games_collection.find({}, {"_id": 0, "game_id": 1, "name": 1}))
+        
+        # Kategoriler (subtopics)
+        subtopics = topics_collection.distinct("subtopic")
+        
+        # Yazarlar (en aktif 20)
+        authors = list(topics_collection.aggregate([
+            {"$group": {"_id": "$author", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 20},
+            {"$project": {"username": "$_id", "topic_count": "$count", "_id": 0}}
+        ]))
+        
+        # Tarih aralıkları
+        date_ranges = [
+            {"label": "Son 24 saat", "value": "1d"},
+            {"label": "Son hafta", "value": "7d"},
+            {"label": "Son ay", "value": "30d"},
+            {"label": "Son 3 ay", "value": "90d"},
+            {"label": "Son yıl", "value": "365d"}
+        ]
+        
+        return {
+            "games": games,
+            "subtopics": subtopics,
+            "authors": authors,
+            "date_ranges": date_ranges,
+            "sort_options": [
+                {"label": "Alakalılık", "value": "relevance"},
+                {"label": "En yeni", "value": "date"},
+                {"label": "Popülerlik", "value": "popularity"}
+            ]
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Filtre seçenekleri alınırken hata: {str(e)}")
+
+# Arama geçmişi (kullanıcı bazlı) - opsiyonel
+@app.get("/api/search/history")
+async def get_search_history(current_user = Depends(verify_token)):
+    """Kullanıcının arama geçmişi"""
+    try:
+        # Şimdilik basit bir implementasyon - gelecekte arama geçmişi tablosu eklenebilir
+        return {"history": []}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Arama geçmişi alınırken hata: {str(e)}")
+
+# Yardımcı fonksiyonlar
+def highlight_search_term(text: str, term: str) -> str:
+    """Arama terimini metinde vurgula"""
+    if not text or not term:
+        return text
+    
+    import re
+    pattern = re.compile(re.escape(term), re.IGNORECASE)
+    return pattern.sub(f'<mark>{term}</mark>', text)
+
+def create_content_snippet(content: str, term: str, max_length: int = 150) -> str:
+    """İçerikten arama terimine göre snippet oluştur"""
+    if not content:
+        return ""
+    
+    import re
+    
+    # Arama teriminin bulunduğu pozisyonu bul
+    pattern = re.compile(re.escape(term), re.IGNORECASE)
+    match = pattern.search(content)
+    
+    if match:
+        start = max(0, match.start() - 50)
+        end = min(len(content), match.end() + 100)
+        snippet = content[start:end]
+        
+        # Başlangıç ve bitiş işaretleri
+        if start > 0:
+            snippet = "..." + snippet
+        if end < len(content):
+            snippet = snippet + "..."
+            
+        # Arama terimini vurgula
+        snippet = pattern.sub(f'<mark>{term}</mark>', snippet)
+        return snippet
+    
+    # Arama terimi bulunamazsa baştan snippet al
+    snippet = content[:max_length]
+    if len(content) > max_length:
+        snippet += "..."
+    
+    return snippet
+
 # Site Settings APIs - Admin paneli için site ayarları
 @app.get("/api/site-settings")
 async def get_site_settings():
