@@ -2051,6 +2051,9 @@ async def add_popular_category(
         
         popular_categories_config_collection.insert_one(new_category)
         
+        # Remove MongoDB _id field for JSON serialization
+        new_category.pop('_id', None)
+        
         return {
             "message": "Popüler kategori başarıyla eklendi",
             "category": new_category
