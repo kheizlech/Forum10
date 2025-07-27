@@ -128,7 +128,7 @@ class PopularCategoryResponse(BaseModel):
     created_at: str
 
 class PopularCategoryOrderUpdate(BaseModel):
-    category_orders: List[Dict[str, int]]  # List of {"id": str, "order": int}
+    category_orders: List[Dict]  # List of {"id": str, "order": int}
 
 
 # WebSocket Connection Manager
