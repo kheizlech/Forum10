@@ -1524,15 +1524,15 @@ async def update_popular_forums(
         # Yeni ayarları ekle
         enabled_configs = []
         for i, config in enumerate(configs):
-            if config.enabled:
+            if config.get("enabled"):
                 config_data = {
-                    "game_id": config.game_id,
-                    "subtopic": config.subtopic,
-                    "sub_subtopic": config.sub_subtopic,
-                    "enabled": config.enabled,
-                    "display_order": config.display_order or i,
-                    "custom_title": config.custom_title,
-                    "custom_description": config.custom_description,
+                    "game_id": config.get("game_id"),
+                    "subtopic": config.get("subtopic"),
+                    "sub_subtopic": config.get("sub_subtopic"),
+                    "enabled": config.get("enabled"),
+                    "display_order": config.get("display_order") or i,
+                    "custom_title": config.get("custom_title"),
+                    "custom_description": config.get("custom_description"),
                     "updated_at": datetime.utcnow()
                 }
                 enabled_configs.append(config_data)
