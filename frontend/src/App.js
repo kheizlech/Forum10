@@ -568,8 +568,25 @@ const HomePage = ({ setCurrentView, setSelectedGame, setSelectedSubtopic }) => {
       }
     };
 
+    const loadPopularCategories = async () => {
+      try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/popular-categories`);
+        if (response.ok) {
+          const categoriesData = await response.json();
+          setPopularCategories(categoriesData.popular_categories || []);
+        } else {
+          console.error('Popüler kategoriler yüklenemedi');
+        }
+      } catch (error) {
+        console.error('Popüler kategoriler yüklenirken hata:', error);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
     loadGames();
     loadForumStats();
+    loadPopularCategories();
   }, []);
 
   const handleGameClick = (item) => {
