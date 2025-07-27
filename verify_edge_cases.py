@@ -6,7 +6,7 @@ Quick verification of edge cases that had timeout issues
 import requests
 import json
 
-BASE_URL = "https://bfe81ccc-e8da-40f7-a9dd-772af06f403a.preview.emergentagent.com/api"
+BASE_URL = "https://c011a299-9956-4735-8b6b-aa59e3f74331.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 def test_invalid_login():
