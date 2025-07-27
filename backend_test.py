@@ -1151,6 +1151,244 @@ def test_admin_category_protection():
                         status_code = response.status_code if response else "No response"
                         print_result("Delete Sub-Category After Topic Removal", False, f"Status: {status_code}")
 
+def test_admin_popular_categories_management():
+    """Test Admin Panel Popular Categories Management System - FOCUS AREA"""
+    print_test_header("Admin Panel Popular Categories Management System")
+    
+    if not admin_token:
+        print_result("Admin Popular Categories Management", False, "No admin token available")
+        return
+    
+    # Test 1: Admin Login (admin/admin123)
+    print("\n1. Testing Admin Login (admin/admin123)...")
+    login_response = make_request("POST", "/auth/login", ADMIN_CREDENTIALS)
+    if login_response and login_response.status_code == 200:
+        login_data = login_response.json()
+        if "token" in login_data and login_data["user"]["role"] == "admin":
+            print_result("Admin Login", True, f"Admin user: {login_data['user']['username']}")
+            test_admin_token = login_data["token"]
+        else:
+            print_result("Admin Login", False, "Invalid admin response")
+            return
+    else:
+        status_code = login_response.status_code if login_response else "No response"
+        print_result("Admin Login", False, f"Status: {status_code}")
+        return
+    
+    # Test 2: GET /api/admin/popular-categories - Get existing popular categories
+    print("\n2. Testing GET /api/admin/popular-categories...")
+    response = make_request_with_method("GET", "/admin/popular-categories", token=test_admin_token)
+    if response and response.status_code == 200:
+        admin_categories = response.json()
+        print_result("Get Admin Popular Categories", True, 
+                    f"Found {len(admin_categories.get('popular_categories', []))} admin-managed categories")
+        
+        # Verify response structure
+        required_fields = ["popular_categories", "total_count", "last_updated"]
+        has_all_fields = all(field in admin_categories for field in required_fields)
+        print_result("Admin Categories Response Structure", has_all_fields, 
+                    f"Fields: {list(admin_categories.keys())}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Get Admin Popular Categories", False, f"Status: {status_code}")
+        admin_categories = {"popular_categories": []}
+    
+    # Test 3: POST /api/admin/popular-categories - Add new category
+    print("\n3. Testing POST /api/admin/popular-categories - Add New Category...")
+    new_category_data = {
+        "game_id": "knight_online",
+        "category": "Pazar Alanı",
+        "sub_category": "Silah Satışı",
+        "category_type": "sub_subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", 
+                                       new_category_data, test_admin_token)
+    added_category_id = None
+    if response and response.status_code == 200:
+        add_result = response.json()
+        if "category" in add_result and "id" in add_result["category"]:
+            added_category_id = add_result["category"]["id"]
+            print_result("Add Popular Category", True, 
+                        f"Added category ID: {added_category_id}")
+            print_result("Category Display Name", True, 
+                        f"Display name: {add_result['category']['display_name']}")
+        else:
+            print_result("Add Popular Category", False, "Missing category data in response")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Popular Category", False, f"Status: {status_code}")
+    
+    # Test 4: Verify category was added by getting updated list
+    print("\n4. Testing Category Addition Verification...")
+    response = make_request_with_method("GET", "/admin/popular-categories", token=test_admin_token)
+    if response and response.status_code == 200:
+        updated_categories = response.json()
+        current_count = len(updated_categories.get("popular_categories", []))
+        original_count = len(admin_categories.get("popular_categories", []))
+        
+        if added_category_id:
+            # Look for our added category
+            found_category = None
+            for cat in updated_categories.get("popular_categories", []):
+                if cat.get("id") == added_category_id:
+                    found_category = cat
+                    break
+            
+            if found_category:
+                print_result("Verify Added Category", True, 
+                            f"Category found with display_name: {found_category['display_name']}")
+                
+                # Check category structure
+                required_cat_fields = ["id", "game_id", "game_name", "category", "category_type", 
+                                     "topic_count", "display_name", "display_order", "created_at"]
+                has_cat_fields = all(field in found_category for field in required_cat_fields)
+                print_result("Added Category Structure", has_cat_fields, 
+                           f"Category fields: {list(found_category.keys())}")
+            else:
+                print_result("Verify Added Category", False, "Added category not found in list")
+        else:
+            print_result("Verify Added Category", current_count > original_count, 
+                        f"Category count increased from {original_count} to {current_count}")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Verify Added Category", False, f"Status: {status_code}")
+    
+    # Test 5: Add another category for order testing
+    print("\n5. Testing Add Second Category for Order Testing...")
+    second_category_data = {
+        "game_id": "valorant",
+        "category": "Karakter",
+        "category_type": "subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", 
+                                       second_category_data, test_admin_token)
+    second_category_id = None
+    if response and response.status_code == 200:
+        add_result = response.json()
+        if "category" in add_result and "id" in add_result["category"]:
+            second_category_id = add_result["category"]["id"]
+            print_result("Add Second Category", True, 
+                        f"Added second category ID: {second_category_id}")
+        else:
+            print_result("Add Second Category", False, "Missing category data in response")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Add Second Category", False, f"Status: {status_code}")
+    
+    # Test 6: PUT /api/admin/popular-categories/order - Update ordering
+    print("\n6. Testing PUT /api/admin/popular-categories/order - Update Ordering...")
+    if added_category_id and second_category_id:
+        order_update_data = {
+            "category_orders": [
+                {"id": second_category_id, "order": 1},
+                {"id": added_category_id, "order": 2}
+            ]
+        }
+        
+        response = make_request_with_method("PUT", "/admin/popular-categories/order", 
+                                           order_update_data, test_admin_token)
+        if response and response.status_code == 200:
+            print_result("Update Categories Order", True, "Order updated successfully")
+            
+            # Verify order was updated
+            response = make_request_with_method("GET", "/admin/popular-categories", token=test_admin_token)
+            if response and response.status_code == 200:
+                ordered_categories = response.json()
+                categories_list = ordered_categories.get("popular_categories", [])
+                
+                # Find our categories and check their order
+                first_cat = next((cat for cat in categories_list if cat.get("id") == second_category_id), None)
+                second_cat = next((cat for cat in categories_list if cat.get("id") == added_category_id), None)
+                
+                if first_cat and second_cat:
+                    first_order = first_cat.get("display_order", 0)
+                    second_order = second_cat.get("display_order", 0)
+                    order_correct = first_order < second_order
+                    print_result("Verify Order Update", order_correct, 
+                               f"First category order: {first_order}, Second: {second_order}")
+                else:
+                    print_result("Verify Order Update", False, "Categories not found for order verification")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Update Categories Order", False, f"Status: {status_code}")
+    else:
+        print_result("Update Categories Order", False, "Missing category IDs for order test")
+    
+    # Test 7: DELETE /api/admin/popular-categories/{category_id} - Delete category
+    print("\n7. Testing DELETE /api/admin/popular-categories/{category_id}...")
+    if added_category_id:
+        response = make_request_with_method("DELETE", f"/admin/popular-categories/{added_category_id}", 
+                                           token=test_admin_token)
+        if response and response.status_code == 200:
+            print_result("Delete Popular Category", True, f"Deleted category: {added_category_id}")
+            
+            # Verify category was deleted
+            response = make_request_with_method("GET", "/admin/popular-categories", token=test_admin_token)
+            if response and response.status_code == 200:
+                final_categories = response.json()
+                deleted_cat = next((cat for cat in final_categories.get("popular_categories", []) 
+                                  if cat.get("id") == added_category_id), None)
+                
+                if not deleted_cat:
+                    print_result("Verify Category Deletion", True, "Category successfully deleted")
+                else:
+                    print_result("Verify Category Deletion", False, "Category still exists after deletion")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Delete Popular Category", False, f"Status: {status_code}")
+    else:
+        print_result("Delete Popular Category", False, "No category ID available for deletion test")
+    
+    # Clean up second category
+    if second_category_id:
+        make_request_with_method("DELETE", f"/admin/popular-categories/{second_category_id}", 
+                               token=test_admin_token)
+    
+    # Test 8: Authorization - Non-admin access denial
+    print("\n8. Testing Authorization - Non-admin Access Denial...")
+    if user_tokens.get("gamer1"):
+        response = make_request_with_method("GET", "/admin/popular-categories", 
+                                           token=user_tokens["gamer1"])
+        if response and response.status_code == 403:
+            print_result("Non-Admin Access Denial", True, "Correctly denied non-admin access")
+        else:
+            status_code = response.status_code if response else "No response"
+            print_result("Non-Admin Access Denial", False, f"Expected 403, got: {status_code}")
+    
+    # Test 9: Validation - Invalid game_id
+    print("\n9. Testing Validation - Invalid Game ID...")
+    invalid_category_data = {
+        "game_id": "nonexistent_game",
+        "category": "Test Category",
+        "category_type": "subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", 
+                                       invalid_category_data, test_admin_token)
+    if response and response.status_code == 404:
+        print_result("Invalid Game ID Validation", True, "Correctly rejected invalid game_id")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Game ID Validation", False, f"Expected 404, got: {status_code}")
+    
+    # Test 10: Validation - Invalid category
+    print("\n10. Testing Validation - Invalid Category...")
+    invalid_category_data = {
+        "game_id": "knight_online",
+        "category": "Nonexistent Category",
+        "category_type": "subtopic"
+    }
+    
+    response = make_request_with_method("POST", "/admin/popular-categories", 
+                                       invalid_category_data, test_admin_token)
+    if response and response.status_code == 400:
+        print_result("Invalid Category Validation", True, "Correctly rejected invalid category")
+    else:
+        status_code = response.status_code if response else "No response"
+        print_result("Invalid Category Validation", False, f"Expected 400, got: {status_code}")
+
 def test_popular_categories_api():
     """Test Popular Categories API - NEW FEATURE"""
     print_test_header("Popular Categories API Testing")
