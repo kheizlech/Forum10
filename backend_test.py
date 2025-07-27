@@ -4281,6 +4281,13 @@ def run_all_tests():
         
         test_forum_statistics_api()
         
+        # NEW POPULAR CATEGORIES MANAGEMENT TESTS - FOCUS AREA
+        print("\n" + "🎯" * 40)
+        print("FOCUS AREA: POPULAR CATEGORIES MANAGEMENT TESTING")
+        print("🎯" * 40)
+        
+        test_popular_categories_management_system()
+        
         # NEW POPULAR FORUMS MANAGEMENT TESTS - FOCUS AREA
         print("\n" + "🎯" * 40)
         print("FOCUS AREA: POPULAR FORUMS MANAGEMENT TESTING")
