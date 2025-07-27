@@ -174,10 +174,79 @@ function App() {
 }
 
 // Header Component
-const Header = React.forwardRef(({ setCurrentView, currentView }, ref) => {
+const Header = React.forwardRef(({ setCurrentView, currentView, setSearchQuery, setSearchFilters }, ref) => {
   const { user, token, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+  const [searchInput, setSearchInput] = useState('');
+  const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
+  const [searchSuggestions, setSearchSuggestions] = useState([]);
+  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
+  const searchTimeoutRef = useRef(null);
+
+  // Arama önerileri al
+  const fetchSearchSuggestions = async (query) => {
+    if (!query || query.length < 2) {
+      setSearchSuggestions([]);
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL}/api/search/suggestions?q=${encodeURIComponent(query)}&limit=8`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setSearchSuggestions(data.suggestions || []);
+      }
+    } catch (err) {
+      console.error('Search suggestions error:', err);
+    }
+  };
+
+  // Arama input değişimi
+  const handleSearchInputChange = (e) => {
+    const value = e.target.value;
+    setSearchInput(value);
+
+    // Debounce search suggestions
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    searchTimeoutRef.current = setTimeout(() => {
+      if (value.length >= 2) {
+        fetchSearchSuggestions(value);
+        setShowSearchSuggestions(true);
+      } else {
+        setShowSearchSuggestions(false);
+        setSearchSuggestions([]);
+      }
+    }, 300);
+  };
+
+  // Arama yap
+  const handleSearch = (query, filters = {}) => {
+    if (!query || query.trim().length < 2) return;
+    
+    setSearchQuery(query.trim());
+    setSearchFilters(filters);
+    setCurrentView('search');
+    setShowSearchSuggestions(false);
+    setSearchInput(query);
+  };
+
+  // Enter tuşu ile arama
+  const handleSearchKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      handleSearch(searchInput);
+    }
+  };
+
+  // Öneri seçimi
+  const handleSuggestionClick = (suggestion) => {
+    handleSearch(suggestion.text);
+  };
 
   // Load unread message count
   const loadUnreadMessageCount = async () => {
