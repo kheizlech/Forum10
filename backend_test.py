@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://1b4b9fe9-12af-4fdf-b60d-de5fad8b4412.preview.emergentagent.com/api"
+BASE_URL = "https://b98ff7f2-062e-4ac8-828c-be6941cb4263.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 # Test data - realistic Turkish gaming forum data
