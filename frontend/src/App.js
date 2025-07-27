@@ -3004,7 +3004,7 @@ const PopularCategoriesManagement = ({ token }) => {
                   disabled={!selectedGame}
                 >
                   <option value="">Kategori seçin...</option>
-                  {gameCategories.map((category) => (
+                  {(gameCategories || []).map((category) => (
                     <option key={category} value={category}>
                       {category}
                     </option>
